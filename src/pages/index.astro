@@ -1,0 +1,35 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import PostList from '../components/PostList.astro';
+import { PROFILE, SOCIAL } from '../data/site';
+import { getPosts } from '../lib/posts';
+
+const recent = (await getPosts()).slice(0, 5);
+const dev = import.meta.env.DEV;
+const links = SOCIAL.filter((l) => l.url || dev);
+---
+
+<BaseLayout>
+  <section class="intro">
+    <h1>{PROFILE.name}</h1>
+    <p class="intro-role">{PROFILE.role}</p>
+    {PROFILE.bio.map((para) => <p>{para}</p>)}
+    <ul class="social-links">
+      {links.map((l) => (
+        <li>
+          {l.url ? (
+            <a href={l.url}>{l.label}</a>
+          ) : (
+            <span class="is-missing" title="Add this link in src/data/site.ts">{l.label} (link needed)</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  </section>
+
+  <section class="recent" aria-labelledby="recent-heading">
+    <h2 id="recent-heading">Recent posts</h2>
+    <PostList posts={recent} />
+    <p><a href="/posts/">See all posts</a></p>
+  </section>
+</BaseLayout>

@@ -1,0 +1,25 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import PostList from '../../components/PostList.astro';
+import { SOURCES, type Source } from '../../data/taxonomy';
+import { getPosts } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return (Object.keys(SOURCES) as Source[]).map((source) => ({
+    params: { source },
+    props: { source, posts: posts.filter((p) => p.data.source === source) },
+  }));
+}
+
+const { source, posts } = Astro.props;
+const label = SOURCES[source].label;
+---
+
+<BaseLayout title={`From ${label.toLowerCase()}s`}>
+  <header class="page-header">
+    <p class="crumb"><a href="/posts/">All posts</a> / Source</p>
+    <h1>{label}</h1>
+  </header>
+  <PostList posts={posts} filters={['type']} emptyMessage="No posts from this source yet." />
+</BaseLayout>

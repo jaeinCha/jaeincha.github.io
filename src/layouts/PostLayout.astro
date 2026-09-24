@@ -1,0 +1,66 @@
+---
+import BaseLayout from './BaseLayout.astro';
+import PostMeta from '../components/PostMeta.astro';
+import { SERIES } from '../data/series';
+import { getPosts, seriesPosts, postUrl, formatDate, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, summary, series, seriesPart, github, paper, updated, draft } = post.data;
+
+let parts: Post[] = [];
+let prev: Post | undefined;
+let next: Post | undefined;
+if (series) {
+  parts = seriesPosts(await getPosts(), series);
+  const i = parts.findIndex((p) => p.id === post.id);
+  prev = parts[i - 1];
+  next = parts[i + 1];
+}
+---
+
+<BaseLayout title={title} description={summary}>
+  <article class="post">
+    <header class="post-header">
+      {series && (
+        <p class="series-banner">
+          Part {seriesPart} of {parts.length} in <a href={`/series/${series}/`}>{SERIES[series].title}</a>
+        </p>
+      )}
+      <h1>{title}</h1>
+      {draft && <p class="draft-note">Draft. This post is visible only in local preview.</p>}
+      <PostMeta post={post} showSeries={false} />
+      {updated && <p class="post-updated">Updated {formatDate(updated)}</p>}
+      {(github || paper) && (
+        <ul class="post-links">
+          {github && <li><a href={`https://github.com/${github}`}>Code on GitHub ({github})</a></li>}
+          {paper && <li><a href={paper}>Read the paper</a></li>}
+        </ul>
+      )}
+    </header>
+
+    <div class="prose">
+      <slot />
+    </div>
+
+    {series && (prev || next) && (
+      <nav class="series-nav" aria-label="Series navigation">
+        {prev ? (
+          <a class="series-prev" href={postUrl(prev)}>
+            <span class="series-nav-label">Previous: part {prev.data.seriesPart}</span>
+            <span>{prev.data.title}</span>
+          </a>
+        ) : <span />}
+        {next && (
+          <a class="series-next" href={postUrl(next)}>
+            <span class="series-nav-label">Next: part {next.data.seriesPart}</span>
+            <span>{next.data.title}</span>
+          </a>
+        )}
+      </nav>
+    )}
+  </article>
+</BaseLayout>

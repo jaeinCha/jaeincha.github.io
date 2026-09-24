@@ -1,0 +1,142 @@
+---
+import { getPosts, topicMenu, seriesMenu } from '../lib/posts';
+import { LABS, SITE } from '../data/site';
+
+const posts = await getPosts();
+const topicGroups = topicMenu(posts);
+const series = seriesMenu(posts);
+const dev = import.meta.env.DEV;
+const labs = LABS.filter((l) => l.url || dev);
+
+const path = Astro.url.pathname;
+const here = (href: string) => (path === href ? 'page' : undefined);
+const inSection = (prefix: string) => path.startsWith(prefix);
+---
+
+<header class="site-header">
+  <div class="header-inner">
+    <a class="site-name" href="/">{SITE.title}</a>
+
+    <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="site-nav">
+      Menu
+    </button>
+
+    <nav id="site-nav" class="site-nav" aria-label="Main">
+      <ul class="nav-list">
+        <li class="nav-item has-menu">
+          <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu-posts"
+            data-active={inSection('/posts') || inSection('/topics') || inSection('/types') || inSection('/sources') ? '' : undefined}>
+            Posts
+          </button>
+          <div class="menu menu-wide" id="menu-posts">
+            <a class="menu-link menu-all" href="/posts/" aria-current={here('/posts/')}>
+              All posts <span class="count">{posts.length}</span>
+            </a>
+            <div class="menu-groups">
+              {topicGroups.map((g) => (
+                <div class="menu-group">
+                  <p class="menu-heading">{g.label}</p>
+                  <ul>
+                    {g.topics.map((t) => (
+                      <li>
+                        <a class="menu-link" href={`/topics/${t.key}/`} aria-current={here(`/topics/${t.key}/`)}>
+                          {t.label} <span class="count">{t.count}</span>
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </div>
+        </li>
+
+        <li class="nav-item has-menu">
+          <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu-series"
+            data-active={inSection('/series') ? '' : undefined}>
+            Series
+          </button>
+          <div class="menu" id="menu-series">
+            <ul>
+              {series.map((s) => (
+                <li>
+                  <a class="menu-link" href={`/series/${s.key}/`} aria-current={here(`/series/${s.key}/`)}>
+                    {s.label} <span class="count">{s.count}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+            <a class="menu-link menu-footer" href="/series/" aria-current={here('/series/')}>All series</a>
+          </div>
+        </li>
+
+        <li class="nav-item">
+          <a class="nav-link" href="/projects/" aria-current={here('/projects/')}>Projects</a>
+        </li>
+
+        {labs.length > 0 && (
+          <li class="nav-item has-menu">
+            <button class="menu-button" type="button" aria-expanded="false" aria-controls="menu-labs">
+              Labs
+            </button>
+            <div class="menu menu-right" id="menu-labs">
+              <ul>
+                {labs.map((lab) => (
+                  <li>
+                    {lab.url ? (
+                      <a class="menu-link menu-lab" href={lab.url} target="_blank" rel="noopener">
+                        <span>{lab.label}</span>
+                        <span class="menu-sub">{lab.role}</span>
+                      </a>
+                    ) : (
+                      <span class="menu-link menu-lab is-missing" title="Add this lab's URL in src/data/site.ts">
+                        <span>{lab.label}</span>
+                        <span class="menu-sub">{lab.role} (link needed)</span>
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </li>
+        )}
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<script>
+  const header = document.querySelector('.site-header')!;
+  const toggle = header.querySelector<HTMLButtonElement>('.nav-toggle')!;
+  const buttons = [...header.querySelectorAll<HTMLButtonElement>('.menu-button')];
+
+  const setOpen = (btn: HTMLButtonElement, open: boolean) => btn.setAttribute('aria-expanded', String(open));
+  const closeAll = (except?: HTMLButtonElement) => buttons.forEach((b) => b !== except && setOpen(b, false));
+
+  buttons.forEach((btn) =>
+    btn.addEventListener('click', () => {
+      const open = btn.getAttribute('aria-expanded') !== 'true';
+      closeAll(btn);
+      setOpen(btn, open);
+    }),
+  );
+
+  toggle.addEventListener('click', () => {
+    const open = toggle.getAttribute('aria-expanded') !== 'true';
+    toggle.setAttribute('aria-expanded', String(open));
+    if (!open) closeAll();
+  });
+
+  document.addEventListener('click', (e) => {
+    if (!header.contains(e.target as Node)) closeAll();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    const open = buttons.find((b) => b.getAttribute('aria-expanded') === 'true');
+    if (open) {
+      setOpen(open, false);
+      open.focus();
+    }
+  });
+</script>

@@ -1,0 +1,28 @@
+---
+import { TYPES, TOPICS, SOURCES } from '../data/taxonomy';
+import { SERIES } from '../data/series';
+import { formatDate, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+  /** Show the series name. Off on series pages, where it's redundant. */
+  showSeries?: boolean;
+}
+
+const { post, showSeries = true } = Astro.props;
+const { type, topics, source, series, seriesPart, date } = post.data;
+---
+
+<div class="post-meta">
+  <a class="type-badge" data-type={type} href={`/types/${type}/`}>{TYPES[type].label}</a>
+  <time datetime={date.toISOString()}>{formatDate(date)}</time>
+  <a class="meta-source" href={`/sources/${source}/`}>{SOURCES[source].label}</a>
+  {showSeries && series && (
+    <a class="meta-series" href={`/series/${series}/`}>{SERIES[series].title}, part {seriesPart}</a>
+  )}
+</div>
+<ul class="topic-chips" aria-label="Topics">
+  {topics.map((t) => (
+    <li><a class="topic-chip" href={`/topics/${t}/`}>{TOPICS[t].label}</a></li>
+  ))}
+</ul>

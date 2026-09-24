@@ -1,0 +1,33 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SERIES, type SeriesKey } from '../../data/series';
+import { getPosts, seriesPosts } from '../../lib/posts';
+
+const posts = await getPosts();
+const statusLabel = { active: 'In progress', complete: 'Complete', planned: 'Planned' };
+const all = (Object.keys(SERIES) as SeriesKey[]).map((key) => ({
+  key,
+  ...SERIES[key],
+  count: seriesPosts(posts, key).length,
+}));
+---
+
+<BaseLayout title="Series" description="Multi-part notes that follow a course, book, or topic from start to finish.">
+  <header class="page-header">
+    <h1>Series</h1>
+    <p class="lede">Multi-part notes that follow a course, book, or topic from start to finish.</p>
+  </header>
+  <ul class="series-list">
+    {all.map((s) => (
+      <li class="series-item">
+        <h2><a href={`/series/${s.key}/`}>{s.title}</a></h2>
+        <p>{s.description}</p>
+        <p class="series-facts">
+          <span class="status" data-status={s.status}>{statusLabel[s.status]}</span>
+          <span>{s.count === 1 ? '1 part' : `${s.count} parts`}</span>
+          {'repo' in s && s.repo && <a href={`https://github.com/${s.repo}`}>Code on GitHub</a>}
+        </p>
+      </li>
+    ))}
+  </ul>
+</BaseLayout>

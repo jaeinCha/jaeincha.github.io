@@ -1,0 +1,41 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { SERIES, type SeriesKey } from '../../data/series';
+import { getPosts, seriesPosts, postUrl, formatDate } from '../../lib/posts';
+
+export async function getStaticPaths() {
+  const posts = await getPosts();
+  return (Object.keys(SERIES) as SeriesKey[]).map((key) => ({
+    params: { series: key },
+    props: { key, parts: seriesPosts(posts, key) },
+  }));
+}
+
+const { key, parts } = Astro.props;
+const info = SERIES[key];
+const repo = 'repo' in info ? (info.repo as string) : undefined;
+---
+
+<BaseLayout title={info.title} description={info.description}>
+  <header class="page-header">
+    <p class="crumb"><a href="/series/">All series</a></p>
+    <h1>{info.title}</h1>
+    <p class="lede">{info.description}</p>
+    {repo && <p><a href={`https://github.com/${repo}`}>Code on GitHub ({repo})</a></p>}
+  </header>
+
+  {parts.length === 0 ? (
+    <p class="empty">No parts published yet.</p>
+  ) : (
+    <ol class="series-parts">
+      {parts.map((p) => (
+        <li value={p.data.seriesPart}>
+          <a href={postUrl(p)}>{p.data.title}</a>
+          {p.data.draft && <span class="draft-flag">Draft</span>}
+          <span class="part-date">{formatDate(p.data.date)}</span>
+          <p>{p.data.summary}</p>
+        </li>
+      ))}
+    </ol>
+  )}
+</BaseLayout>
