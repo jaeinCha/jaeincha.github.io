@@ -5,7 +5,8 @@ import '../styles/global.css';
 import Sidebar from '../components/Sidebar.astro';
 import SearchDialog from '../components/SearchDialog.astro';
 import Icon from '../components/Icon.astro';
-import { SITE } from '../data/site';
+import { FILES, SITE } from '../data/site';
+import { publicFileExists } from '../lib/site-files';
 
 interface Props {
   title?: string;
@@ -17,6 +18,7 @@ interface Props {
 const { title, description = SITE.description, wide = false } = Astro.props;
 const pageTitle = title ? `${title} | ${SITE.title}` : SITE.title;
 const canonical = new URL(Astro.url.pathname, Astro.site);
+const customIcon = publicFileExists(FILES.icon);
 ---
 
 <!doctype html>
@@ -27,7 +29,7 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <title>{pageTitle}</title>
     <meta name="description" content={description} />
     <link rel="canonical" href={canonical} />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    {customIcon ? <link rel="icon" type="image/png" href={FILES.icon} /> : <link rel="icon" type="image/svg+xml" href="/favicon.svg" />}
     <link rel="sitemap" href="/sitemap-index.xml" />
     <link rel="alternate" type="application/rss+xml" title={SITE.title} href="/rss.xml" />
     <meta property="og:title" content={pageTitle} />
@@ -35,12 +37,10 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
     <meta property="og:url" content={canonical} />
     <meta property="og:type" content="website" />
     <script is:inline>
-      // Apply saved theme and accent before the page paints, so there's no flash.
+      // Apply the saved theme before the page paints, so there's no flash.
       try {
         const t = localStorage.getItem('theme');
-        const a = localStorage.getItem('accent');
         if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t;
-        if (a) document.documentElement.dataset.accent = a;
       } catch {}
     </script>
   </head>

@@ -9,7 +9,10 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 |---|---|
 | **Types and topics** (menus and filter buttons) | [`src/data/taxonomy.yaml`](src/data/taxonomy.yaml) |
 | **Series** | [`src/data/series.yaml`](src/data/series.yaml) |
-| Bio, timeline, social links, Labs menu | [`src/data/site.ts`](src/data/site.ts) |
+| Bio, timeline, social links, file locations | [`src/data/site.ts`](src/data/site.ts) |
+| **Labs, teams, schools** (About page) | [`src/data/affiliations.yaml`](src/data/affiliations.yaml) |
+| Profile photo, site icon | `public/images/` |
+| Resume and CV PDFs | `public/docs/` |
 | Posts | `src/content/posts/` |
 | Books | `src/content/books/` (covers in `src/content/books/covers/`) |
 | Templates to copy | `templates/post.md`, `templates/book.md` |
@@ -76,7 +79,7 @@ anything private out of the repo entirely.
    - `status`: `reading`, `finished`, `want-to-read`, or `paused`
    - `started` and `finished` dates
    - `rating`: 0 to 5 in steps of 0.5
-   - `essential: true` for core references
+   - `recommended: true` for books you recommend
    - `summary`: a line or two for the list view
    - Your review or notes, below the `---` line
 4. Check it with `npm run dev`, then commit and push. Commit the cover image too.
@@ -90,6 +93,35 @@ cover image, the site draws a plain cover from the title.
 **Linking posts to a book:** add `book: <file-name>` to a post's front matter.
 The post then links to the book, and the book's page lists the post under
 "Related writing".
+
+## Photo, icon, resume, and CV
+
+Drop the files in with these exact names, then commit and push:
+
+| File | Used for |
+|---|---|
+| `public/images/profile.jpg` | Photo on the home page. Square, at least 400×400. |
+| `public/images/icon.png` | Small image next to your name in the sidebar, and the browser tab icon. Square PNG, at least 128×128. |
+| `public/docs/resume.pdf` | Resume, shown and downloadable on the Resume & CV page. |
+| `public/docs/cv.pdf` | CV, shown below the resume on the same page. |
+
+Until a file exists, the site shows your initials in place of the images and
+leaves out the resume or CV links. To use other file names, change the paths in
+`FILES` in `src/data/site.ts`.
+
+## About page
+
+The About page lists your affiliations from `src/data/affiliations.yaml`: labs
+and project teams under **Research**, schools and departments under
+**Education**. Each entry has a name, organization, role, years, link, and a
+short note. Headings become page sections, so you can rename them or add more,
+such as **Work**.
+
+## Index page
+
+`/keywords/` lists every type, topic, and series alphabetically with post and
+book counts, like the index at the back of a book. It updates on its own as you
+add posts and topics.
 
 ## Build checks
 

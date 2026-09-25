@@ -34,7 +34,7 @@ const monthYear = { month: 'short', year: 'numeric' } as const;
 
         <div class="book-review-rating" data-pagefind-ignore>
           <Stars rating={d.rating} score />
-          {d.essential && <span class="essential-badge">Essential</span>}
+          {d.recommended && <span class="recommended-badge">Recommended</span>}
         </div>
 
         <dl class="book-facts" data-pagefind-ignore>

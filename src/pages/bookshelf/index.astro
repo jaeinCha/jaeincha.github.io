@@ -21,7 +21,7 @@ const data = await Promise.all(
       started: d.started?.toISOString() ?? null,
       finished: d.finished?.toISOString() ?? null,
       rating: d.rating ?? null,
-      essential: d.essential,
+      recommended: d.recommended,
       topics: d.topics,
       summary: d.summary ?? '',
       draft: d.draft,
@@ -93,7 +93,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
         </select>
       </label>
       <label class="check">
-        <input type="checkbox" data-filter="essential" /> Essential only
+        <input type="checkbox" data-filter="recommended" /> Recommended only
       </label>
     </div>
 
@@ -117,7 +117,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
   type BookData = {
     id: string; url: string; title: string; subtitle: string; authors: string[];
     status: string; started: string | null; finished: string | null; rating: number | null;
-    essential: boolean; topics: string[]; summary: string; draft: boolean; cover: string | null; hue: number;
+    recommended: boolean; topics: string[]; summary: string; draft: boolean; cover: string | null; hue: number;
   };
   type Config = { topics: Record<string, string>; topicOrder: string[]; statusLabel: Record<string, string>; statusOrder: string[] };
 
@@ -156,7 +156,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
         : `<span class="cover cover-generated" style="--cover-hue:${b.hue};width:${width}px;font-size:${Math.max(7, width / 7)}px" role="img" aria-label="${esc(b.title)} (no cover image)">` +
           `<span class="cover-generated-title">${esc(b.title)}</span><span class="cover-generated-author">${esc(b.authors[0])}</span></span>`;
 
-    const essential = (b: BookData) => (b.essential ? '<span class="essential-badge">Essential</span>' : '');
+    const recommended = (b: BookData) => (b.recommended ? '<span class="recommended-badge">Recommended</span>' : '');
     const draft = (b: BookData) => (b.draft ? '<span class="draft-flag">Draft</span>' : '');
 
     const dates = (b: BookData) => {
@@ -167,7 +167,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
 
     function shelfItem(b: BookData) {
       return `<li class="shelf-book"><a href="${b.url}" class="shelf-book-link" title="${esc(b.title)}">` +
-        `<span class="shelf-cover">${cover(b, 116)}${b.essential ? '<span class="essential-dot" title="Essential">Essential</span>' : ''}</span>` +
+        `<span class="shelf-cover">${cover(b, 116)}${b.recommended ? '<span class="recommended-dot" title="Recommended">Recommended</span>' : ''}</span>` +
         `<span class="shelf-meta"><span class="visually-hidden">${esc(b.title)}</span>${stars(b.rating, false)}</span></a></li>`;
     }
 
@@ -175,7 +175,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
       const topics = b.topics.map((t) => `<span class="tag">${esc(config.topics[t])}</span>`).join('');
       return `<li class="book-row"><a class="book-row-cover" href="${b.url}" tabindex="-1" aria-hidden="true">${cover(b, 64)}</a>` +
         `<div class="book-row-body">` +
-        `<span class="book-row-titleline"><a class="book-row-title" href="${b.url}">${esc(b.title)}</a>${essential(b)}${draft(b)}</span>` +
+        `<span class="book-row-titleline"><a class="book-row-title" href="${b.url}">${esc(b.title)}</a>${recommended(b)}${draft(b)}</span>` +
         (b.subtitle ? `<span class="book-row-subtitle">${esc(b.subtitle)}</span>` : '') +
         `<span class="book-row-author">${esc(b.authors.join(', '))}</span>` +
         `<span class="book-row-status"><span class="status-pill" data-status="${b.status}">${config.statusLabel[b.status]}</span>${dates(b) ? `<span>${dates(b)}</span>` : ''}</span>` +
@@ -218,7 +218,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
           (!f.status || b.status === f.status) &&
           (!f.topic || b.topics.includes(f.topic as string)) &&
           (!f.rating || (b.rating ?? -1) >= Number(f.rating)) &&
-          (!f.essential || b.essential),
+          (!f.recommended || b.recommended),
         )
         .sort(sorters[sortSel.value]);
 

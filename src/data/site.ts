@@ -1,5 +1,6 @@
 /**
- * Site-wide settings: identity, bio, timeline, and external links.
+ * Site-wide settings: identity, bio, timeline, images, documents, and links.
+ * Affiliations (labs, teams, schools) live in src/data/affiliations.yaml.
  *
  * Links left as '' are hidden on the live site. While running `npm run dev`
  * they show up greyed out, so you can see what still needs filling in.
@@ -11,6 +12,24 @@ export const SITE = {
   author: 'Jaein Cha',
   /** Short line under your name in the sidebar. */
   tagline: 'Robotics M.S. student at the University of Michigan.',
+  /** Shown in place of missing images. */
+  initials: 'JC',
+  /** This site's source code. */
+  repo: 'https://github.com/jaeinCha/jaeinCha.github.io',
+};
+
+/**
+ * Images and documents, as paths inside the `public/` folder.
+ * Until a file exists there, the site shows your initials (images) or
+ * leaves the link out (documents).
+ */
+export const FILES = {
+  /** Small square image next to your name in the sidebar, also the browser tab icon. PNG, at least 128x128. */
+  icon: '/images/icon.png',
+  /** Profile photo on the home page. Square works best, at least 400x400. */
+  photo: '/images/profile.jpg',
+  resume: '/docs/resume.pdf',
+  cv: '/docs/cv.pdf',
 };
 
 export const PROFILE = {
@@ -34,21 +53,11 @@ export interface ExternalLink {
   url: string;
 }
 
-/** Shown as icons at the bottom of the sidebar. Supported labels have icons. */
+/** Icons at the bottom of the sidebar, in this order. */
 export const SOCIAL: ExternalLink[] = [
   { label: 'GitHub', url: 'https://github.com/jaeinCha' },
   { label: 'Google Scholar', url: '' },
+  { label: 'ORCID', url: '' }, // https://orcid.org/0000-0000-0000-0000
   { label: 'LinkedIn', url: '' },
   { label: 'Email', url: '' }, // use 'mailto:you@example.com'
-];
-
-export interface Lab extends ExternalLink {
-  /** Your role or the project, shown under the lab name. */
-  role: string;
-}
-
-/** Labs menu, top to bottom. Put your current lab first. */
-export const LABS: Lab[] = [
-  { label: "O'Kane Lab", role: 'Undergraduate thesis', url: '' },
-  { label: 'Medina-Cetina Lab', role: 'DHS-sponsored research', url: '' },
 ];

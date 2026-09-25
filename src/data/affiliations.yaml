@@ -1,0 +1,40 @@
+# Affiliations, shown on the About page.
+#
+# Each heading (Research, Education) is a section on the page, in this order.
+# Rename headings or add new ones (for example Work) as you like.
+#
+# Fields for each entry:
+#   name:          lab, team, school, or department (required)
+#   organization:  the university or company it belongs to
+#   role:          what you did there
+#   years:         e.g. 2021–2022, or 2026– for ongoing
+#   url:           its web page ('' to leave the link out)
+#   note:          a sentence or two about your time there
+
+Research:
+  - name: O'Kane Lab
+    organization: Texas A&M University
+    role: Undergraduate thesis
+    years: 20XX–20XX
+    url: ''
+    note: Particle filter localization performance prediction in ROS2 simulation.
+  - name: Medina-Cetina Lab
+    organization: Texas A&M University
+    role: Undergraduate researcher
+    years: 20XX–20XX
+    url: ''
+    note: DHS-sponsored research on Bayesian network supply chain risk assessment.
+
+Education:
+  - name: Robotics Department
+    organization: University of Michigan
+    role: M.S. in Robotics
+    years: 2026–
+    url: ''
+    note: ''
+  - name: Computer Engineering
+    organization: Texas A&M University
+    role: B.S. in Computer Engineering, minors in mathematics and statistics
+    years: 20XX–20XX
+    url: ''
+    note: ''

@@ -1,15 +1,16 @@
 ---
 import Icon from './Icon.astro';
+import Avatar from './Avatar.astro';
 import { LABEL_ICONS } from '../lib/icons';
+import { publicFileExists } from '../lib/site-files';
 import { getPosts, typeMenu, topicMenu, seriesMenu } from '../lib/posts';
-import { LABS, SITE, SOCIAL } from '../data/site';
+import { FILES, SITE, SOCIAL } from '../data/site';
 
 const posts = await getPosts();
 const types = typeMenu(posts);
 const topicGroups = topicMenu(posts, { includeJournal: true });
 const series = seriesMenu(posts);
 const dev = import.meta.env.DEV;
-const labs = LABS.filter((l) => l.url || dev);
 const social = [...SOCIAL, { label: 'RSS', url: '/rss.xml' }].filter((l) => l.url || dev);
 
 const path = Astro.url.pathname;
@@ -17,32 +18,28 @@ const current = (href: string) => (path === href ? 'page' : undefined);
 const inPosts = path.startsWith('/posts');
 const inSeries = path.startsWith('/series');
 
-const accents = [
-  { key: 'blue', label: 'Blue' },
-  { key: 'teal', label: 'Teal' },
-  { key: 'violet', label: 'Violet' },
-  { key: 'amber', label: 'Amber' },
-  { key: 'rose', label: 'Rose' },
-];
+// Resume and CV link to their sections of the Resume & CV page.
+const hasResume = publicFileExists(FILES.resume);
+const hasCv = publicFileExists(FILES.cv);
+const pageLinks = [
+  { label: 'Resume', href: '/resume/#resume', show: hasResume || dev, missing: !hasResume },
+  { label: 'CV', href: '/resume/#cv', show: hasCv || dev, missing: !hasCv },
+  { label: 'Index', href: '/keywords/', show: true, missing: false },
+  { label: 'Source', href: SITE.repo, show: true, missing: false },
+].filter((l) => l.show);
+
 ---
 
 <aside class="sidebar" id="sidebar">
   <div class="sidebar-head">
-    <a class="site-title" href="/">{SITE.title}</a>
-    <div class="theme-controls">
-      <button type="button" class="icon-button" data-theme-toggle aria-label="Switch to dark theme" title="Theme">
-        <span class="when-light"><Icon name="moon" /></span>
-        <span class="when-dark"><Icon name="sun" /></span>
-      </button>
-      <button type="button" class="icon-button accent-button" aria-expanded="false" aria-controls="accent-menu" aria-label="Accent color" title="Accent color">
-        <span class="accent-dot"></span>
-      </button>
-      <div class="accent-menu" id="accent-menu" role="group" aria-label="Accent color">
-        {accents.map((a) => (
-          <button type="button" class="swatch" data-accent-choice={a.key} aria-label={a.label} title={a.label}></button>
-        ))}
-      </div>
-    </div>
+    <a class="site-title" href="/">
+      <Avatar src={FILES.icon} size={32} alt="" class="site-icon" />
+      <span>{SITE.title}</span>
+    </a>
+    <button type="button" class="icon-button" data-theme-toggle aria-label="Switch to dark theme" title="Theme">
+      <span class="when-light"><Icon name="moon" /></span>
+      <span class="when-dark"><Icon name="sun" /></span>
+    </button>
   </div>
   <p class="sidebar-tagline">{SITE.tagline}</p>
 
@@ -96,24 +93,7 @@ const accents = [
     <a class="nav-link" href="/projects/" aria-current={current('/projects/')}>Projects</a>
     <a class="nav-link" href="/bookshelf/" aria-current={path.startsWith('/bookshelf') ? 'page' : undefined}>Bookshelf</a>
 
-    {labs.length > 0 && (
-      <details class="nav-section">
-        <summary class="nav-link">Labs</summary>
-        <div class="nav-sub">
-          {labs.map((lab) => lab.url ? (
-            <a class="nav-sublink nav-lab" href={lab.url} target="_blank" rel="noopener">
-              <span>{lab.label} <Icon name="external" size={13} /></span>
-              <span class="nav-lab-role">{lab.role}</span>
-            </a>
-          ) : (
-            <span class="nav-sublink nav-lab is-missing" title="Add this lab's URL in src/data/site.ts">
-              <span>{lab.label}</span>
-              <span class="nav-lab-role">{lab.role} (link needed)</span>
-            </span>
-          ))}
-        </div>
-      </details>
-    )}
+    <a class="nav-link" href="/about/" aria-current={current('/about/')}>About</a>
   </nav>
 
   <ul class="sidebar-social">
@@ -132,6 +112,13 @@ const accents = [
       </li>
     ))}
   </ul>
+  <nav class="sidebar-pages" aria-label="More pages">
+    {pageLinks.map((l) => (
+      <a href={l.href} class:list={{ 'is-missing': l.missing }} title={l.missing ? `Add public${l.label === 'CV' ? FILES.cv : FILES.resume} to publish this` : undefined}>
+        {l.label}
+      </a>
+    ))}
+  </nav>
 </aside>
 <div class="sidebar-backdrop" data-sidebar-close></div>
 
@@ -154,24 +141,6 @@ const accents = [
   systemDark.addEventListener('change', syncThemeLabel);
   syncThemeLabel();
 
-  // ----- Accent -----
-  const accentBtn = document.querySelector<HTMLButtonElement>('.accent-button')!;
-  const setAccentMenu = (open: boolean) => accentBtn.setAttribute('aria-expanded', String(open));
-  accentBtn.addEventListener('click', () => setAccentMenu(accentBtn.getAttribute('aria-expanded') !== 'true'));
-  document.querySelectorAll<HTMLButtonElement>('[data-accent-choice]').forEach((b) => {
-    b.setAttribute('aria-pressed', String((root.dataset.accent ?? 'blue') === b.dataset.accentChoice));
-    b.addEventListener('click', () => {
-      root.dataset.accent = b.dataset.accentChoice;
-      try { localStorage.setItem('accent', b.dataset.accentChoice!); } catch {}
-      document.querySelectorAll('[data-accent-choice]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
-      setAccentMenu(false);
-      accentBtn.focus();
-    });
-  });
-  document.addEventListener('click', (e) => {
-    if (!(e.target as Element).closest('.theme-controls')) setAccentMenu(false);
-  });
-
   // ----- Mobile drawer -----
   const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')!;
   const setDrawer = (open: boolean) => {
@@ -184,7 +153,6 @@ const accents = [
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape') return;
     if (document.body.classList.contains('sidebar-open')) { setDrawer(false); toggle.focus(); }
-    if (accentBtn.getAttribute('aria-expanded') === 'true') { setAccentMenu(false); accentBtn.focus(); }
   });
 
   // Show the right shortcut on Macs.

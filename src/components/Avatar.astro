@@ -1,0 +1,30 @@
+---
+/** An image from public/, or your initials until the file is added. */
+import { SITE } from '../data/site';
+import { publicFileExists } from '../lib/site-files';
+
+interface Props {
+  src: string;
+  size: number;
+  alt?: string;
+  class?: string;
+}
+
+const { src, size, alt = SITE.author, class: cls } = Astro.props;
+const exists = publicFileExists(src);
+---
+
+{exists ? (
+  <img class:list={['avatar', cls]} src={src} alt={alt} width={size} height={size} />
+) : (
+  <span
+    class:list={['avatar', 'avatar-initials', cls]}
+    style={`width: ${size}px; height: ${size}px; font-size: ${Math.round(size * 0.38)}px`}
+    role={alt ? 'img' : undefined}
+    aria-label={alt || undefined}
+    aria-hidden={alt ? undefined : 'true'}
+    title={import.meta.env.DEV ? `Add an image at public${src}` : undefined}
+  >
+    {SITE.initials}
+  </span>
+)}

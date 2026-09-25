@@ -6,7 +6,7 @@ The layout and interface of this site are inspired by
 [Tania Rascia's website](https://www.taniarascia.com)
 ([source](https://github.com/taniarascia/taniarascia.com)): the sidebar
 navigation, the blog page with quick-filter buttons above a search bar, the
-post-page table of contents, the light/dark toggle with accent colors, and
+post-page table of contents, the light/dark toggle, and
 project entries with Article / Demo / Source links.
 
 This site is a separate implementation in Astro. Her site's code is released

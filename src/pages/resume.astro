@@ -1,0 +1,49 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FILES, SITE } from '../data/site';
+import { publicFileExists } from '../lib/site-files';
+
+const dev = import.meta.env.DEV;
+const docs = [
+  { id: 'resume', title: 'Resume', note: 'A one-page summary.', path: FILES.resume },
+  { id: 'cv', title: 'CV', note: 'The full record of education, research, and experience.', path: FILES.cv },
+]
+  .map((d) => ({ ...d, exists: publicFileExists(d.path), file: `${SITE.author.replace(/\s+/g, '-')}-${d.title}.pdf` }))
+  .filter((d) => d.exists || dev);
+---
+
+<BaseLayout title="Resume & CV" description={`Resume and CV of ${SITE.author}.`}>
+  <header class="page-header">
+    <h1>Resume & CV</h1>
+    <p class="lede">Both are available as PDFs to view here or download.</p>
+    {docs.length > 1 && (
+      <p class="doc-jump">{docs.map((d) => <a class="button" href={`#${d.id}`}>{d.title}</a>)}</p>
+    )}
+  </header>
+
+  {docs.length === 0 && <p class="empty">Not available yet.</p>}
+
+  {docs.map((d) => (
+    <section class="doc-section" id={d.id} aria-labelledby={`${d.id}-heading`}>
+      <div class="doc-head">
+        <div>
+          <h2 id={`${d.id}-heading`}>{d.title}</h2>
+          <p class="muted">{d.note}</p>
+        </div>
+        {d.exists && (
+          <p class="doc-actions">
+            <a class="button" href={d.path} download={d.file}>Download PDF</a>
+            <a href={d.path} target="_blank" rel="noopener">Open in new tab</a>
+          </p>
+        )}
+      </div>
+      {d.exists ? (
+        <object class="doc-embed" data={d.path} type="application/pdf" aria-label={d.title}>
+          <p>This browser can't show the PDF here. <a href={d.path}>Open the {d.title}</a> instead.</p>
+        </object>
+      ) : (
+        <p class="doc-missing">Add your {d.title} as <code>public{d.path}</code> to show it here. This note is only visible in local preview.</p>
+      )}
+    </section>
+  ))}
+</BaseLayout>

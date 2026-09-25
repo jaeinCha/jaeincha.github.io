@@ -1,0 +1,60 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import { AFFILIATIONS } from '../lib/affiliations';
+import { FILES, SITE } from '../data/site';
+import { publicFileExists } from '../lib/site-files';
+
+const dev = import.meta.env.DEV;
+const docs = [
+  { label: 'Resume', href: '/resume/#resume', exists: publicFileExists(FILES.resume) },
+  { label: 'CV', href: '/resume/#cv', exists: publicFileExists(FILES.cv) },
+].filter((d) => d.exists || dev);
+---
+
+<BaseLayout title="About" description={`Resume, CV, and affiliations of ${SITE.author}.`}>
+  <header class="page-header">
+    <h1>About</h1>
+    <p class="lede">Resume, CV, and the labs, teams, and schools I've been part of.</p>
+  </header>
+
+  {docs.length > 0 && (
+    <section class="home-section" aria-labelledby="docs-heading">
+      <h2 id="docs-heading" class="section-title">Resume & CV</h2>
+      <p class="intro-docs">
+        {docs.map((d) => (
+          <a class:list={['button', { 'is-missing': !d.exists }]} href={d.href} title={d.exists ? undefined : 'Add the PDF to publish this'}>
+            {d.label}
+          </a>
+        ))}
+      </p>
+    </section>
+  )}
+
+  {AFFILIATIONS.filter((g) => g.entries.length).map((group) => (
+    <section class="home-section" aria-labelledby={`aff-${group.heading}`}>
+      <h2 id={`aff-${group.heading}`} class="section-title">{group.heading}</h2>
+      <ul class="affiliations">
+        {group.entries.map((a) => (
+          <li class="affiliation">
+            <span class="affiliation-years">{a.years}</span>
+            <div class="affiliation-body">
+              <h3 class="affiliation-name">
+                {a.url ? (
+                  <a href={a.url} target="_blank" rel="noopener">{a.name} <Icon name="external" size={14} /></a>
+                ) : (
+                  <span>{a.name}</span>
+                )}
+              </h3>
+              {(a.organization || a.role) && (
+                <p class="affiliation-org">{[a.organization, a.role].filter(Boolean).join(', ')}</p>
+              )}
+              {a.note && <p class="affiliation-note">{a.note}</p>}
+              {!a.url && dev && <p class="affiliation-missing">Add a url in src/data/affiliations.yaml to link this.</p>}
+            </div>
+          </li>
+        ))}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

@@ -1,27 +1,46 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import Tags from '../components/Tags.astro';
+import Avatar from '../components/Avatar.astro';
 import ProjectList from '../components/ProjectList.astro';
 import SeriesCards from '../components/SeriesCards.astro';
 import BookCover from '../components/BookCover.astro';
-import { PROFILE, TIMELINE } from '../data/site';
+import { FILES, PROFILE, SITE, TIMELINE } from '../data/site';
+import { publicFileExists } from '../lib/site-files';
 import { getPosts, postUrl, formatDate } from '../lib/posts';
 import { getBooks, bookUrl } from '../lib/books';
 
 const posts = await getPosts();
-const latest = posts.slice(0, 5);
+const recent = posts.slice(0, 5);
 const projects = posts.filter((p) => p.data.type === 'project').slice(0, 4);
 const reading = (await getBooks()).filter((b) => b.data.status === 'reading');
+const dev = import.meta.env.DEV;
+const docs = [
+  { label: 'Resume', href: '/resume/#resume', exists: publicFileExists(FILES.resume) },
+  { label: 'CV', href: '/resume/#cv', exists: publicFileExists(FILES.cv) },
+].filter((d) => d.exists || dev);
 ---
 
 <BaseLayout>
   <section class="intro">
-    <h1 class="intro-title">{PROFILE.greeting}</h1>
+    <div class="intro-head">
+      <Avatar src={FILES.photo} size={112} alt={`Photo of ${SITE.author}`} class="intro-photo" />
+      <h1 class="intro-title">{PROFILE.greeting}</h1>
+    </div>
     {PROFILE.bio.map((para) => <p class="intro-text">{para}</p>)}
+    {docs.length > 0 && (
+      <p class="intro-docs">
+        {docs.map((d) => (
+          <a class:list={['button', { 'is-missing': !d.exists }]} href={d.href} title={d.exists ? undefined : 'Add the PDF to publish this'}>
+            {d.label}
+          </a>
+        ))}
+      </p>
+    )}
   </section>
 
   <section class="home-section" aria-labelledby="timeline-heading">
-    <h2 id="timeline-heading" class="section-title">A brief timeline</h2>
+    <h2 id="timeline-heading" class="section-title">Timeline</h2>
     <ol class="timeline">
       {TIMELINE.map((t) => (
         <li>
@@ -32,13 +51,13 @@ const reading = (await getBooks()).filter((b) => b.data.status === 'reading');
     </ol>
   </section>
 
-  <section class="home-section" aria-labelledby="latest-heading">
+  <section class="home-section" aria-labelledby="recent-heading">
     <div class="section-head">
-      <h2 id="latest-heading" class="section-title">Latest</h2>
+      <h2 id="recent-heading" class="section-title">Recent posts</h2>
       <a class="section-more" href="/posts/">All posts</a>
     </div>
     <ul class="post-rows">
-      {latest.map((p) => (
+      {recent.map((p) => (
         <li class="post-row">
           <a class="post-row-title" href={postUrl(p)}>{p.data.title}{p.data.draft && <span class="draft-flag">Draft</span>}</a>
           <time class="post-row-date" datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
@@ -47,6 +66,24 @@ const reading = (await getBooks()).filter((b) => b.data.status === 'reading');
       ))}
     </ul>
   </section>
+
+  <section class="home-section" aria-labelledby="series-heading">
+    <div class="section-head">
+      <h2 id="series-heading" class="section-title">Series</h2>
+      <a class="section-more" href="/series/">All series</a>
+    </div>
+    <SeriesCards posts={posts} />
+  </section>
+
+  {projects.length > 0 && (
+    <section class="home-section" aria-labelledby="projects-heading">
+      <div class="section-head">
+        <h2 id="projects-heading" class="section-title">Projects</h2>
+        <a class="section-more" href="/projects/">All projects</a>
+      </div>
+      <ProjectList projects={projects} />
+    </section>
+  )}
 
   {reading.length > 0 && (
     <section class="home-section" aria-labelledby="reading-heading">
@@ -68,24 +105,6 @@ const reading = (await getBooks()).filter((b) => b.data.status === 'reading');
           </li>
         ))}
       </ul>
-    </section>
-  )}
-
-  <section class="home-section" aria-labelledby="series-heading">
-    <div class="section-head">
-      <h2 id="series-heading" class="section-title">Series</h2>
-      <a class="section-more" href="/series/">All series</a>
-    </div>
-    <SeriesCards posts={posts} />
-  </section>
-
-  {projects.length > 0 && (
-    <section class="home-section" aria-labelledby="projects-heading">
-      <div class="section-head">
-        <h2 id="projects-heading" class="section-title">Projects</h2>
-        <a class="section-more" href="/projects/">All projects</a>
-      </div>
-      <ProjectList projects={projects} />
     </section>
   )}
 </BaseLayout>

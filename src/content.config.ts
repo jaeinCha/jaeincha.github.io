@@ -86,7 +86,7 @@ const books = defineCollection({
           .max(5)
           .multipleOf(0.5, 'Ratings go in steps of 0.5, from 0 to 5.')
           .optional(),
-        essential: z.boolean().default(false),
+        recommended: z.boolean().default(false),
 
         topics: z.array(topic).min(1, 'Give the book at least one topic.'),
         series: seriesKey.optional(),
