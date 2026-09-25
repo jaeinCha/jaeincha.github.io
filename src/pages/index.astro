@@ -1,35 +1,91 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import PostList from '../components/PostList.astro';
-import { PROFILE, SOCIAL } from '../data/site';
-import { getPosts } from '../lib/posts';
+import Tags from '../components/Tags.astro';
+import ProjectList from '../components/ProjectList.astro';
+import SeriesCards from '../components/SeriesCards.astro';
+import BookCover from '../components/BookCover.astro';
+import { PROFILE, TIMELINE } from '../data/site';
+import { getPosts, postUrl, formatDate } from '../lib/posts';
+import { getBooks, bookUrl } from '../lib/books';
 
-const recent = (await getPosts()).slice(0, 5);
-const dev = import.meta.env.DEV;
-const links = SOCIAL.filter((l) => l.url || dev);
+const posts = await getPosts();
+const latest = posts.slice(0, 5);
+const projects = posts.filter((p) => p.data.type === 'project').slice(0, 4);
+const reading = (await getBooks()).filter((b) => b.data.status === 'reading');
 ---
 
 <BaseLayout>
   <section class="intro">
-    <h1>{PROFILE.name}</h1>
-    <p class="intro-role">{PROFILE.role}</p>
-    {PROFILE.bio.map((para) => <p>{para}</p>)}
-    <ul class="social-links">
-      {links.map((l) => (
+    <h1 class="intro-title">{PROFILE.greeting}</h1>
+    {PROFILE.bio.map((para) => <p class="intro-text">{para}</p>)}
+  </section>
+
+  <section class="home-section" aria-labelledby="timeline-heading">
+    <h2 id="timeline-heading" class="section-title">A brief timeline</h2>
+    <ol class="timeline">
+      {TIMELINE.map((t) => (
         <li>
-          {l.url ? (
-            <a href={l.url}>{l.label}</a>
-          ) : (
-            <span class="is-missing" title="Add this link in src/data/site.ts">{l.label} (link needed)</span>
-          )}
+          <span class="timeline-when">{t.when}</span>
+          <span class="timeline-what">{t.href ? <a href={t.href}>{t.what}</a> : t.what}</span>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="home-section" aria-labelledby="latest-heading">
+    <div class="section-head">
+      <h2 id="latest-heading" class="section-title">Latest</h2>
+      <a class="section-more" href="/posts/">All posts</a>
+    </div>
+    <ul class="post-rows">
+      {latest.map((p) => (
+        <li class="post-row">
+          <a class="post-row-title" href={postUrl(p)}>{p.data.title}{p.data.draft && <span class="draft-flag">Draft</span>}</a>
+          <time class="post-row-date" datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+          <Tags type={p.data.type} topics={p.data.topics} />
         </li>
       ))}
     </ul>
   </section>
 
-  <section class="recent" aria-labelledby="recent-heading">
-    <h2 id="recent-heading">Recent posts</h2>
-    <PostList posts={recent} />
-    <p><a href="/posts/">See all posts</a></p>
+  {reading.length > 0 && (
+    <section class="home-section" aria-labelledby="reading-heading">
+      <div class="section-head">
+        <h2 id="reading-heading" class="section-title">Currently reading</h2>
+        <a class="section-more" href="/bookshelf/">Bookshelf</a>
+      </div>
+      <ul class="reading-list">
+        {reading.map((b) => (
+          <li>
+            <a class="reading-item" href={bookUrl(b)}>
+              <BookCover book={b} width={56} />
+              <span class="reading-text">
+                <span class="reading-title">{b.data.title}</span>
+                <span class="reading-author">{b.data.authors.join(', ')}</span>
+                {b.data.started && <span class="reading-since">Since {formatDate(b.data.started, { month: 'short', year: 'numeric' })}</span>}
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  )}
+
+  <section class="home-section" aria-labelledby="series-heading">
+    <div class="section-head">
+      <h2 id="series-heading" class="section-title">Series</h2>
+      <a class="section-more" href="/series/">All series</a>
+    </div>
+    <SeriesCards posts={posts} />
   </section>
+
+  {projects.length > 0 && (
+    <section class="home-section" aria-labelledby="projects-heading">
+      <div class="section-head">
+        <h2 id="projects-heading" class="section-title">Projects</h2>
+        <a class="section-more" href="/projects/">All projects</a>
+      </div>
+      <ProjectList projects={projects} />
+    </section>
+  )}
 </BaseLayout>

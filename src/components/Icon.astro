@@ -1,0 +1,49 @@
+---
+/**
+ * Inline SVG icons. General icons come from Lucide (ISC license),
+ * brand icons from Simple Icons (CC0). LinkedIn isn't in either set,
+ * so it's drawn here.
+ */
+import search from 'lucide-static/icons/search.svg?raw';
+import sun from 'lucide-static/icons/sun.svg?raw';
+import moon from 'lucide-static/icons/moon.svg?raw';
+import menu from 'lucide-static/icons/menu.svg?raw';
+import x from 'lucide-static/icons/x.svg?raw';
+import rss from 'lucide-static/icons/rss.svg?raw';
+import mail from 'lucide-static/icons/mail.svg?raw';
+import external from 'lucide-static/icons/arrow-up-right.svg?raw';
+import list from 'lucide-static/icons/list.svg?raw';
+import grid from 'lucide-static/icons/layout-grid.svg?raw';
+import library from 'lucide-static/icons/library.svg?raw';
+import github from 'simple-icons/icons/github.svg?raw';
+import scholar from 'simple-icons/icons/googlescholar.svg?raw';
+import orcid from 'simple-icons/icons/orcid.svg?raw';
+
+const linkedin = `<svg viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><rect x="1" y="1" width="22" height="22" rx="3" fill="currentColor"/><g fill="var(--color-bg, #fff)"><rect x="5" y="9.5" width="3" height="9"/><circle cx="6.5" cy="6.5" r="1.8"/><path d="M10.5 9.5h2.9v1.3c.5-.9 1.6-1.6 3.1-1.6 2.7 0 3.5 1.7 3.5 4.3v5h-3v-4.5c0-1.2-.3-2.2-1.5-2.2-1.3 0-1.9.9-1.9 2.3v4.4h-3.1z"/></g></svg>`;
+
+const ICONS: Record<string, string> = {
+  search, sun, moon, menu, x, rss, mail, external, list, grid, library,
+  github, scholar, orcid, linkedin,
+};
+
+interface Props {
+  name: string;
+  size?: number;
+  class?: string;
+}
+
+const { name, size = 18, class: cls } = Astro.props;
+const raw = ICONS[name];
+if (!raw) throw new Error(`Unknown icon "${name}"`);
+const cleaned = raw.replace(/<!--.*?-->/s, '').replace(/<title>.*?<\/title>/, '').trim();
+// Only touch the outer <svg> tag; inner shapes keep their own width/height.
+const svg = cleaned.replace(/<svg[^>]*>/, (tag) => {
+  const attrs = tag
+    .slice(4, -1)
+    .replace(/\s(width|height|class)="[^"]*"/g, '');
+  const fill = raw.includes('stroke=') ? '' : ' fill="currentColor"';
+  return `<svg${attrs} width="${size}" height="${size}" aria-hidden="true" focusable="false"${cls ? ` class="${cls}"` : ''}${fill}>`;
+});
+---
+
+<Fragment set:html={svg} />

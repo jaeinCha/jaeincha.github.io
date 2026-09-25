@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PostBrowser from '../../../components/PostBrowser.astro';
+import { TOPICS } from '../../../lib/taxonomy';
+
+export function getStaticPaths() {
+  return Object.keys(TOPICS).map((topic) => ({ params: { topic } }));
+}
+
+const { topic } = Astro.params;
+---
+
+<BaseLayout title={TOPICS[topic]}>
+  <PostBrowser topic={topic} />
+</BaseLayout>

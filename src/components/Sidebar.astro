@@ -1,0 +1,194 @@
+---
+import Icon from './Icon.astro';
+import { LABEL_ICONS } from '../lib/icons';
+import { getPosts, typeMenu, topicMenu, seriesMenu } from '../lib/posts';
+import { LABS, SITE, SOCIAL } from '../data/site';
+
+const posts = await getPosts();
+const types = typeMenu(posts);
+const topicGroups = topicMenu(posts, { includeJournal: true });
+const series = seriesMenu(posts);
+const dev = import.meta.env.DEV;
+const labs = LABS.filter((l) => l.url || dev);
+const social = [...SOCIAL, { label: 'RSS', url: '/rss.xml' }].filter((l) => l.url || dev);
+
+const path = Astro.url.pathname;
+const current = (href: string) => (path === href ? 'page' : undefined);
+const inPosts = path.startsWith('/posts');
+const inSeries = path.startsWith('/series');
+
+const accents = [
+  { key: 'blue', label: 'Blue' },
+  { key: 'teal', label: 'Teal' },
+  { key: 'violet', label: 'Violet' },
+  { key: 'amber', label: 'Amber' },
+  { key: 'rose', label: 'Rose' },
+];
+---
+
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-head">
+    <a class="site-title" href="/">{SITE.title}</a>
+    <div class="theme-controls">
+      <button type="button" class="icon-button" data-theme-toggle aria-label="Switch to dark theme" title="Theme">
+        <span class="when-light"><Icon name="moon" /></span>
+        <span class="when-dark"><Icon name="sun" /></span>
+      </button>
+      <button type="button" class="icon-button accent-button" aria-expanded="false" aria-controls="accent-menu" aria-label="Accent color" title="Accent color">
+        <span class="accent-dot"></span>
+      </button>
+      <div class="accent-menu" id="accent-menu" role="group" aria-label="Accent color">
+        {accents.map((a) => (
+          <button type="button" class="swatch" data-accent-choice={a.key} aria-label={a.label} title={a.label}></button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <p class="sidebar-tagline">{SITE.tagline}</p>
+
+  <button type="button" class="search-trigger" data-open-search>
+    <Icon name="search" size={16} />
+    <span>Search</span>
+    <kbd class="search-kbd">Ctrl K</kbd>
+  </button>
+
+  <nav class="sidebar-nav" aria-label="Main">
+    <a class="nav-link" href="/" aria-current={current('/')}>Home</a>
+
+    <details class="nav-section" open={inPosts}>
+      <summary class="nav-link">Posts</summary>
+      <div class="nav-sub">
+        <p class="nav-heading">By type</p>
+        <a class="nav-sublink" href="/posts/" aria-current={current('/posts/')} data-filter-link="">
+          All posts <span class="count">{posts.length}</span>
+        </a>
+        {types.map((t) => (
+          <a class="nav-sublink" href={`/posts/type/${t.key}/`} aria-current={current(`/posts/type/${t.key}/`)} data-filter-link={`type:${t.key}`}>
+            {t.label} <span class="count">{t.count}</span>
+          </a>
+        ))}
+        {topicGroups.length > 0 && <p class="nav-heading">By topic</p>}
+        {topicGroups.map((g) => (
+          <div class:list={['nav-group', { 'nav-group-standalone': !g.label }]}>
+            {g.label && <p class="nav-group-label">{g.label}</p>}
+            {g.topics.map((t) => (
+              <a class="nav-sublink" href={t.key === 'journal' ? '/posts/type/journal/' : `/posts/topic/${t.key}/`} aria-current={current(`/posts/topic/${t.key}/`)} data-filter-link={t.key === 'journal' ? 'type:journal' : `topic:${t.key}`}>
+                {t.label} <span class="count">{t.count}</span>
+              </a>
+            ))}
+          </div>
+        ))}
+      </div>
+    </details>
+
+    <details class="nav-section" open={inSeries}>
+      <summary class="nav-link">Series</summary>
+      <div class="nav-sub">
+        {series.map((s) => (
+          <a class="nav-sublink" href={`/series/${s.key}/`} aria-current={current(`/series/${s.key}/`)}>
+            {s.label} <span class="count">{s.count}</span>
+          </a>
+        ))}
+        <a class="nav-sublink" href="/series/" aria-current={current('/series/')}>All series</a>
+      </div>
+    </details>
+
+    <a class="nav-link" href="/projects/" aria-current={current('/projects/')}>Projects</a>
+    <a class="nav-link" href="/bookshelf/" aria-current={path.startsWith('/bookshelf') ? 'page' : undefined}>Bookshelf</a>
+
+    {labs.length > 0 && (
+      <details class="nav-section">
+        <summary class="nav-link">Labs</summary>
+        <div class="nav-sub">
+          {labs.map((lab) => lab.url ? (
+            <a class="nav-sublink nav-lab" href={lab.url} target="_blank" rel="noopener">
+              <span>{lab.label} <Icon name="external" size={13} /></span>
+              <span class="nav-lab-role">{lab.role}</span>
+            </a>
+          ) : (
+            <span class="nav-sublink nav-lab is-missing" title="Add this lab's URL in src/data/site.ts">
+              <span>{lab.label}</span>
+              <span class="nav-lab-role">{lab.role} (link needed)</span>
+            </span>
+          ))}
+        </div>
+      </details>
+    )}
+  </nav>
+
+  <ul class="sidebar-social">
+    {social.map((l) => (
+      <li class="tooltip-wrap">
+        {l.url ? (
+          <a class="icon-button" href={l.url} aria-label={l.label}>
+            <Icon name={LABEL_ICONS[l.label] ?? 'external'} />
+          </a>
+        ) : (
+          <span class="icon-button is-missing" aria-label={`${l.label} (link needed)`}>
+            <Icon name={LABEL_ICONS[l.label] ?? 'external'} />
+          </span>
+        )}
+        <span class="tooltip" role="presentation">{l.url ? l.label : `${l.label}: link needed`}</span>
+      </li>
+    ))}
+  </ul>
+</aside>
+<div class="sidebar-backdrop" data-sidebar-close></div>
+
+<script>
+  const root = document.documentElement;
+
+  // ----- Theme -----
+  const themeBtn = document.querySelector<HTMLButtonElement>('[data-theme-toggle]')!;
+  const systemDark = matchMedia('(prefers-color-scheme: dark)');
+  const effective = () => root.dataset.theme ?? (systemDark.matches ? 'dark' : 'light');
+  const syncThemeLabel = () =>
+    themeBtn.setAttribute('aria-label', effective() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  themeBtn.addEventListener('click', () => {
+    const next = effective() === 'dark' ? 'light' : 'dark';
+    root.dataset.theme = next;
+    try { localStorage.setItem('theme', next); } catch {}
+    syncThemeLabel();
+    window.dispatchEvent(new CustomEvent('themechange', { detail: next }));
+  });
+  systemDark.addEventListener('change', syncThemeLabel);
+  syncThemeLabel();
+
+  // ----- Accent -----
+  const accentBtn = document.querySelector<HTMLButtonElement>('.accent-button')!;
+  const setAccentMenu = (open: boolean) => accentBtn.setAttribute('aria-expanded', String(open));
+  accentBtn.addEventListener('click', () => setAccentMenu(accentBtn.getAttribute('aria-expanded') !== 'true'));
+  document.querySelectorAll<HTMLButtonElement>('[data-accent-choice]').forEach((b) => {
+    b.setAttribute('aria-pressed', String((root.dataset.accent ?? 'blue') === b.dataset.accentChoice));
+    b.addEventListener('click', () => {
+      root.dataset.accent = b.dataset.accentChoice;
+      try { localStorage.setItem('accent', b.dataset.accentChoice!); } catch {}
+      document.querySelectorAll('[data-accent-choice]').forEach((o) => o.setAttribute('aria-pressed', String(o === b)));
+      setAccentMenu(false);
+      accentBtn.focus();
+    });
+  });
+  document.addEventListener('click', (e) => {
+    if (!(e.target as Element).closest('.theme-controls')) setAccentMenu(false);
+  });
+
+  // ----- Mobile drawer -----
+  const toggle = document.querySelector<HTMLButtonElement>('[data-sidebar-toggle]')!;
+  const setDrawer = (open: boolean) => {
+    document.body.classList.toggle('sidebar-open', open);
+    toggle.setAttribute('aria-expanded', String(open));
+    toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+  };
+  toggle.addEventListener('click', () => setDrawer(!document.body.classList.contains('sidebar-open')));
+  document.querySelector('[data-sidebar-close]')!.addEventListener('click', () => setDrawer(false));
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (document.body.classList.contains('sidebar-open')) { setDrawer(false); toggle.focus(); }
+    if (accentBtn.getAttribute('aria-expanded') === 'true') { setAccentMenu(false); accentBtn.focus(); }
+  });
+
+  // Show the right shortcut on Macs.
+  if (/Mac|iPhone|iPad/.test(navigator.platform)) {
+    document.querySelectorAll('.search-kbd').forEach((k) => (k.textContent = '⌘ K'));
+  }
+</script>

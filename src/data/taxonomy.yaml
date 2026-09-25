@@ -1,0 +1,38 @@
+# Types and topics used to tag posts.
+#
+# - Every post has exactly one type.
+# - Every post has at least one topic. Journal posts get the "journal" topic
+#   automatically, so you don't need to write it.
+# - Keys (left of the colon) are what you write in a post's front matter.
+#   Labels (right of the colon) are what visitors see.
+# - Order here is the order in menus and filter buttons.
+# - A topic appears in menus and filters once at least one post uses it.
+
+types:
+  study-note: Study note
+  paper-review: Paper review
+  project: Project
+  journal: Journal
+
+# Topics under a heading are shown grouped under that heading.
+# A topic written directly at this level (like journal) stands on its own.
+topics:
+  Foundations:
+    math: Math
+    statistics: Statistics
+    optimization: Optimization
+  Core robotics:
+    manipulation: Manipulation
+    control: Control
+    estimation: Estimation
+    navigation: Navigation
+    motion-planning: Motion planning
+    task-planning: Task planning
+    perception: Perception
+  Beyond:
+    learning: Learning
+    hri: HRI
+    ethics: Ethics
+    embedded: Embedded
+    ros: ROS
+  journal: Journal

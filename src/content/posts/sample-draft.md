@@ -4,7 +4,7 @@ date: 2026-09-22
 summary: "Drafts appear in local preview only."
 type: study-note
 topics: [control]
-source: book
+book: sample-probabilistic-robotics
 draft: true
 ---
 

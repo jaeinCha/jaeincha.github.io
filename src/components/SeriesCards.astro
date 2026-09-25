@@ -1,0 +1,26 @@
+---
+import { SERIES, SERIES_STATUS_LABEL } from '../lib/taxonomy';
+import { seriesPosts, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const all = Object.entries(SERIES).map(([key, s]) => ({ key, ...s, count: seriesPosts(posts, key).length }));
+---
+
+<ul class="series-cards">
+  {all.map((s) => (
+    <li class="series-card">
+      <a class="series-card-link" href={`/series/${s.key}/`}>
+        <span class="series-card-title">{s.title}</span>
+        <span class="series-card-desc">{s.description}</span>
+        <span class="series-card-facts">
+          <span class="status" data-status={s.status}>{SERIES_STATUS_LABEL[s.status]}</span>
+          <span>{s.count === 1 ? '1 part' : `${s.count} parts`}</span>
+        </span>
+      </a>
+    </li>
+  ))}
+</ul>

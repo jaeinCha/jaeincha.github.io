@@ -1,0 +1,37 @@
+---
+/** Projects with year and Article / Demo / Source links. */
+import { postUrl, type Post } from '../lib/posts';
+import { SERIES } from '../lib/taxonomy';
+
+interface Props {
+  projects: Post[];
+}
+
+const { projects } = Astro.props;
+const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' } as const;
+---
+
+<ul class="project-list">
+  {projects.map((p) => (
+    <li class="project">
+      <span class="project-year">{p.data.date.getUTCFullYear()}</span>
+      <div class="project-body">
+        <h3 class="project-title"><a href={postUrl(p)}>{p.data.title}</a></h3>
+        <p class="project-summary">{p.data.summary}</p>
+        {(p.data.status || p.data.series) && (
+          <p class="project-facts">
+            {p.data.status && <span>{statusLabel[p.data.status]}</span>}
+            {p.data.series && (
+              <span>Part {p.data.seriesPart} of <a href={`/series/${p.data.series}/`}>{SERIES[p.data.series].title}</a></span>
+            )}
+          </p>
+        )}
+        <p class="project-links">
+          <a href={postUrl(p)}>Article</a>
+          {p.data.demo && <a href={p.data.demo}>Demo</a>}
+          {p.data.github && <a href={`https://github.com/${p.data.github}`}>Source</a>}
+        </p>
+      </div>
+    </li>
+  ))}
+</ul>

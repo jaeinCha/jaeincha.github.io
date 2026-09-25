@@ -1,0 +1,15 @@
+---
+import BaseLayout from '../../../layouts/BaseLayout.astro';
+import PostBrowser from '../../../components/PostBrowser.astro';
+import { TYPES } from '../../../lib/taxonomy';
+
+export function getStaticPaths() {
+  return Object.keys(TYPES).map((type) => ({ params: { type } }));
+}
+
+const { type } = Astro.params;
+---
+
+<BaseLayout title={TYPES[type]}>
+  <PostBrowser type={type} />
+</BaseLayout>

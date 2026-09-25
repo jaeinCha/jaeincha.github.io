@@ -1,15 +1,23 @@
 ---
+import type { MarkdownHeading } from 'astro';
+import { getEntry } from 'astro:content';
 import BaseLayout from './BaseLayout.astro';
-import PostMeta from '../components/PostMeta.astro';
-import { SERIES } from '../data/series';
+import Tags from '../components/Tags.astro';
+import Toc from '../components/Toc.astro';
+import { SERIES } from '../lib/taxonomy';
+import { bookUrl } from '../lib/books';
 import { getPosts, seriesPosts, postUrl, formatDate, type Post } from '../lib/posts';
 
 interface Props {
   post: Post;
+  headings: MarkdownHeading[];
 }
 
-const { post } = Astro.props;
-const { title, summary, series, seriesPart, github, paper, updated, draft } = post.data;
+const { post, headings } = Astro.props;
+const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date } = post.data;
+const bookEntry = post.data.book ? await getEntry(post.data.book) : undefined;
+// Don't link to a draft book from the published site.
+const book = bookEntry && (import.meta.env.DEV || !bookEntry.data.draft) ? bookEntry : undefined;
 
 let parts: Post[] = [];
 let prev: Post | undefined;
@@ -23,44 +31,55 @@ if (series) {
 ---
 
 <BaseLayout title={title} description={summary}>
-  <article class="post">
-    <header class="post-header">
-      {series && (
-        <p class="series-banner">
-          Part {seriesPart} of {parts.length} in <a href={`/series/${series}/`}>{SERIES[series].title}</a>
-        </p>
-      )}
-      <h1>{title}</h1>
-      {draft && <p class="draft-note">Draft. This post is visible only in local preview.</p>}
-      <PostMeta post={post} showSeries={false} />
-      {updated && <p class="post-updated">Updated {formatDate(updated)}</p>}
-      {(github || paper) && (
-        <ul class="post-links">
-          {github && <li><a href={`https://github.com/${github}`}>Code on GitHub ({github})</a></li>}
-          {paper && <li><a href={paper}>Read the paper</a></li>}
-        </ul>
-      )}
-    </header>
-
-    <div class="prose">
-      <slot />
-    </div>
-
-    {series && (prev || next) && (
-      <nav class="series-nav" aria-label="Series navigation">
-        {prev ? (
-          <a class="series-prev" href={postUrl(prev)}>
-            <span class="series-nav-label">Previous: part {prev.data.seriesPart}</span>
-            <span>{prev.data.title}</span>
-          </a>
-        ) : <span />}
-        {next && (
-          <a class="series-next" href={postUrl(next)}>
-            <span class="series-nav-label">Next: part {next.data.seriesPart}</span>
-            <span>{next.data.title}</span>
-          </a>
+  <div class="post-layout">
+    <article class="post" data-pagefind-body>
+      <header class="post-header">
+        {series && (
+          <p class="series-banner" data-pagefind-ignore>
+            Part {seriesPart} of {parts.length} in <a href={`/series/${series}/`}>{SERIES[series].title}</a>
+          </p>
         )}
-      </nav>
-    )}
-  </article>
+        <h1>{title}</h1>
+        {draft && <p class="draft-note">Draft. Visible only in local preview.</p>}
+        <div class="post-meta" data-pagefind-ignore>
+          <time datetime={date.toISOString()}>{formatDate(date)}</time>
+          {updated && <span>Updated {formatDate(updated)}</span>}
+        </div>
+        <div data-pagefind-ignore><Tags type={type} topics={topics} /></div>
+        {(github || demo || paper || book) && (
+          <ul class="post-links" data-pagefind-ignore>
+            {github && <li><a class="button" href={`https://github.com/${github}`}>Source</a></li>}
+            {demo && <li><a class="button" href={demo}>Demo</a></li>}
+            {paper && <li><a class="button" href={paper}>Paper</a></li>}
+            {book && <li><a class="button" href={bookUrl(book)}>Book: {book.data.title}</a></li>}
+          </ul>
+        )}
+      </header>
+
+      <div class="prose">
+        <slot />
+      </div>
+
+      {series && (prev || next) && (
+        <nav class="series-nav" aria-label="Series navigation" data-pagefind-ignore>
+          {prev ? (
+            <a class="series-prev" href={postUrl(prev)}>
+              <span class="series-nav-label">Previous, part {prev.data.seriesPart}</span>
+              <span>{prev.data.title}</span>
+            </a>
+          ) : <span />}
+          {next && (
+            <a class="series-next" href={postUrl(next)}>
+              <span class="series-nav-label">Next, part {next.data.seriesPart}</span>
+              <span>{next.data.title}</span>
+            </a>
+          )}
+        </nav>
+      )}
+    </article>
+
+    <aside class="post-aside">
+      <Toc headings={headings} />
+    </aside>
+  </div>
 </BaseLayout>

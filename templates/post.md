@@ -3,18 +3,19 @@ title: "Post title"
 date: 2026-01-01
 summary: "One or two sentences for post lists and link previews."
 
-# Tag families. Allowed values live in src/data/taxonomy.ts and src/data/series.ts.
-type: study-note          # project | study-note | paper-review
-topics: [math]            # one or more topics
-source: course            # course | paper | book | research
+# Type and topics. Allowed values live in src/data/taxonomy.yaml.
+type: study-note          # study-note | paper-review | project | journal
+topics: [math]            # one or more; leave this line out for journal posts
 
-# Optional. Use both lines together.
+# Optional. Use both lines together. Series live in src/data/series.yaml.
 # series: rob501
 # seriesPart: 3
 
 # Optional links.
 # github: jaeinCha/repo-name
+# demo: https://...
 # paper: https://arxiv.org/abs/xxxx.xxxxx
+# book: book-file-name     # a book on your bookshelf, by its file name
 
 # Projects only.
 # status: in-progress     # in-progress | complete

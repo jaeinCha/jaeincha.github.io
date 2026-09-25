@@ -1,6 +1,5 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { SERIES, type SeriesKey } from '../data/series';
-import { TOPICS, TOPIC_GROUPS, type Topic } from '../data/taxonomy';
+import { SERIES, TOPIC_GROUPS, TYPES } from './taxonomy';
 
 export type Post = CollectionEntry<'posts'>;
 
@@ -16,10 +15,10 @@ export function getPosts(): Promise<Post[]> {
   return cache;
 }
 
-export const postUrl = (post: Post) => `/posts/${post.id}/`;
+export const postUrl = (post: Post | string) => `/posts/${typeof post === 'string' ? post : post.id}/`;
 
 /** Posts in a series, in part order. */
-export function seriesPosts(posts: Post[], key: SeriesKey): Post[] {
+export function seriesPosts(posts: Post[], key: string): Post[] {
   return posts
     .filter((p) => p.data.series === key)
     .sort((a, b) => (a.data.seriesPart ?? 0) - (b.data.seriesPart ?? 0));
@@ -41,38 +40,39 @@ function checkSeriesParts(posts: Post[]) {
   }
 }
 
-export function countBy<K extends string>(posts: Post[], keysOf: (p: Post) => K | K[] | undefined) {
-  const counts = new Map<K, number>();
-  for (const p of posts) {
-    const keys = keysOf(p);
-    for (const k of Array.isArray(keys) ? keys : keys ? [keys] : []) {
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-    }
-  }
-  return counts;
+export function count<K extends string>(items: K[][]): Map<K, number> {
+  const m = new Map<K, number>();
+  for (const keys of items) for (const k of keys) m.set(k, (m.get(k) ?? 0) + 1);
+  return m;
 }
 
-/** Topics that have at least one post, grouped for the Posts menu. */
-export function topicMenu(posts: Post[]) {
-  const counts = countBy(posts, (p) => p.data.topics);
-  return Object.entries(TOPIC_GROUPS)
-    .map(([group, label]) => ({
-      label,
-      topics: (Object.keys(TOPICS) as Topic[])
-        .filter((t) => TOPICS[t].group === group && counts.has(t))
-        .map((t) => ({ key: t, label: TOPICS[t].label, count: counts.get(t)! })),
-    }))
-    .filter((g) => g.topics.length > 0);
+/** Types that have posts, in taxonomy order. */
+export function typeMenu(posts: Post[]) {
+  const n = count(posts.map((p) => [p.data.type]));
+  return Object.entries(TYPES)
+    .filter(([k]) => n.has(k))
+    .map(([key, label]) => ({ key, label, count: n.get(key)! }));
+}
+
+/**
+ * Topics that have posts, grouped as in taxonomy.yaml.
+ * Journal is also a type, so the filter row leaves it out (includeJournal: false)
+ * while the sidebar lists it on its own.
+ */
+export function topicMenu(posts: Post[], { includeJournal = false } = {}) {
+  const n = count(posts.map((p) => p.data.topics));
+  return TOPIC_GROUPS.map((g) => ({
+    label: g.label,
+    topics: g.topics
+      .filter((t) => n.has(t.key) && (includeJournal || t.key !== 'journal'))
+      .map((t) => ({ ...t, count: n.get(t.key)! })),
+  })).filter((g) => g.topics.length > 0);
 }
 
 export function seriesMenu(posts: Post[]) {
-  const counts = countBy(posts, (p) => p.data.series);
-  return (Object.keys(SERIES) as SeriesKey[]).map((key) => ({
-    key,
-    label: SERIES[key].title,
-    count: counts.get(key) ?? 0,
-  }));
+  const n = count(posts.map((p) => (p.data.series ? [p.data.series] : [])));
+  return Object.entries(SERIES).map(([key, s]) => ({ key, label: s.title, count: n.get(key) ?? 0 }));
 }
 
-export const formatDate = (d: Date) =>
-  d.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+export const formatDate = (d: Date, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
+  d.toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' });

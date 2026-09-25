@@ -1,11 +1,12 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import { SERIES, type SeriesKey } from '../../data/series';
+import Tags from '../../components/Tags.astro';
+import { SERIES, SERIES_STATUS_LABEL } from '../../lib/taxonomy';
 import { getPosts, seriesPosts, postUrl, formatDate } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
-  return (Object.keys(SERIES) as SeriesKey[]).map((key) => ({
+  return Object.keys(SERIES).map((key) => ({
     params: { series: key },
     props: { key, parts: seriesPosts(posts, key) },
   }));
@@ -13,7 +14,6 @@ export async function getStaticPaths() {
 
 const { key, parts } = Astro.props;
 const info = SERIES[key];
-const repo = 'repo' in info ? (info.repo as string) : undefined;
 ---
 
 <BaseLayout title={info.title} description={info.description}>
@@ -21,7 +21,10 @@ const repo = 'repo' in info ? (info.repo as string) : undefined;
     <p class="crumb"><a href="/series/">All series</a></p>
     <h1>{info.title}</h1>
     <p class="lede">{info.description}</p>
-    {repo && <p><a href={`https://github.com/${repo}`}>Code on GitHub ({repo})</a></p>}
+    <p class="series-facts">
+      <span class="status" data-status={info.status}>{SERIES_STATUS_LABEL[info.status]}</span>
+      {info.repo && <a href={`https://github.com/${info.repo}`}>Source on GitHub</a>}
+    </p>
   </header>
 
   {parts.length === 0 ? (
@@ -29,11 +32,17 @@ const repo = 'repo' in info ? (info.repo as string) : undefined;
   ) : (
     <ol class="series-parts">
       {parts.map((p) => (
-        <li value={p.data.seriesPart}>
-          <a href={postUrl(p)}>{p.data.title}</a>
-          {p.data.draft && <span class="draft-flag">Draft</span>}
-          <span class="part-date">{formatDate(p.data.date)}</span>
-          <p>{p.data.summary}</p>
+        <li class="series-part">
+          <span class="series-part-number">{p.data.seriesPart}</span>
+          <div class="series-part-body">
+            <a class="series-part-title" href={postUrl(p)}>{p.data.title}</a>
+            {p.data.draft && <span class="draft-flag">Draft</span>}
+            <p class="series-part-summary">{p.data.summary}</p>
+            <div class="series-part-meta">
+              <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+              <Tags type={p.data.type} topics={p.data.topics} />
+            </div>
+          </div>
         </li>
       ))}
     </ol>

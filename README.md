@@ -1,49 +1,118 @@
 # jaeincha.github.io
 
-Personal site: robotics study notes, paper reviews, and projects. Built with [Astro](https://astro.build).
+Personal site: robotics study notes, paper reviews, projects, a journal, and a
+bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 
-## First-time setup
+## Files you'll edit most
 
-1. Create a GitHub repo named **`jaeinCha.github.io`** and push this folder to its `main` branch.
-2. In the repo, open **Settings → Pages** and set **Source** to **GitHub Actions**.
-3. Every push to `main` rebuilds and publishes the site at https://jaeincha.github.io.
+| What | Where |
+|---|---|
+| **Types and topics** (menus and filter buttons) | [`src/data/taxonomy.yaml`](src/data/taxonomy.yaml) |
+| **Series** | [`src/data/series.yaml`](src/data/series.yaml) |
+| Bio, timeline, social links, Labs menu | [`src/data/site.ts`](src/data/site.ts) |
+| Posts | `src/content/posts/` |
+| Books | `src/content/books/` (covers in `src/content/books/covers/`) |
+| Templates to copy | `templates/post.md`, `templates/book.md` |
+| Styles | `src/styles/global.css` |
 
-To preview locally (Node 22.12 or newer):
+## Local preview
+
+Requires Node 22.12 or newer.
 
 ```sh
-npm install
-npm run dev      # http://localhost:4321, includes drafts
-npm run build    # the same check GitHub runs; fails on invalid posts
+npm install        # once
+npm run dev        # http://localhost:4321, includes drafts
+npm run build      # the same build GitHub runs; fails on invalid posts
+npm run preview    # serves the build; use this to try search
 ```
+
+Search is built from the finished site, so it only works after `npm run build`,
+not in `npm run dev`.
 
 ## Adding a post
 
-1. Copy `templates/post.md` into `src/content/posts/`. Subfolders are fine and become part of the URL,
-   e.g. `src/content/posts/rob501/03-least-squares.md` → `/posts/rob501/03-least-squares/`.
-2. Fill in the front matter and write the post in Markdown (`.md`) or MDX (`.mdx`).
-3. Run `npm run dev` to preview, then commit and push.
+1. Copy `templates/post.md` into `src/content/posts/`. Subfolders are fine and
+   become part of the URL: `src/content/posts/rob501/03-least-squares.md` is
+   published at `/posts/rob501/03-least-squares/`.
+2. Fill in the front matter:
+   - `type`: one of the types in `taxonomy.yaml`.
+   - `topics`: one or more topics from `taxonomy.yaml`. Journal posts skip this
+     line; they get the journal topic automatically.
+   - To add the post to a series, set `series` and `seriesPart`. Any type can be
+     part of a series, including projects.
+3. Preview with `npm run dev`, then commit and push.
 
-Set `draft: true` to keep a post out of the published site while you work on it.
+Set `draft: true` to keep a post off the published site while you work on it.
+Drafts are still visible to anyone reading the repository on GitHub, so keep
+anything private out of the repo entirely.
 
-## Where things live
+## Adding a topic, type, or series
 
-| To change | Edit |
-|---|---|
-| Topics, types, sources, and menu groups | `src/data/taxonomy.ts` |
-| Series (name, description, repo, status) | `src/data/series.ts` |
-| Bio, social links, Labs menu | `src/data/site.ts` |
-| Post rules (required fields, validation) | `src/content.config.ts` |
-| Styles | `src/styles/global.css` |
+- **Topic:** add a line under a heading in `src/data/taxonomy.yaml`, such as
+  `slam: SLAM` under `Core robotics`. Keys are lowercase words joined by
+  hyphens. The topic shows up in the menu and filter buttons once a post uses it.
+- **Topic group:** add a new heading in `taxonomy.yaml` with topics under it.
+- **Series:** add an entry to `src/data/series.yaml`. It appears in the Series
+  menu right away.
 
-Menus build themselves: a topic appears under **Posts** once a post uses it, and every series in
-`series.ts` appears under **Series**. Links left as `''` in `site.ts` are hidden on the live site
-and shown as "link needed" in local preview.
+## Adding a book
+
+1. Find the book's ISBN (on the back cover, the copyright page, or the
+   publisher's site). Either the 10- or 13-digit form works, with or without
+   hyphens.
+2. Run:
+   ```sh
+   npm run add-book 9780262201629
+   ```
+   This looks the book up on Open Library, saves the cover to
+   `src/content/books/covers/`, and creates `src/content/books/<title>.md` with
+   the title, authors, publisher, and year filled in. To choose the file name
+   yourself:
+   ```sh
+   npm run add-book 9780262201629 -- --name probabilistic-robotics
+   ```
+3. Open the new file and fill in:
+   - `topics`, replacing `TODO` (required)
+   - `status`: `reading`, `finished`, `want-to-read`, or `paused`
+   - `started` and `finished` dates
+   - `rating`: 0 to 5 in steps of 0.5
+   - `essential: true` for core references
+   - `summary`: a line or two for the list view
+   - Your review or notes, below the `---` line
+4. Check it with `npm run dev`, then commit and push. Commit the cover image too.
+
+**If the lookup fails** (the ISBN isn't on Open Library, or you're offline), the
+command still creates the file, with `TODO` placeholders for you to fill in by
+hand. For the cover, save any image into `src/content/books/covers/` and point
+the `cover:` line at it, for example `cover: ./covers/my-book.jpg`. Without a
+cover image, the site draws a plain cover from the title.
+
+**Linking posts to a book:** add `book: <file-name>` to a post's front matter.
+The post then links to the book, and the book's page lists the post under
+"Related writing".
 
 ## Build checks
 
-The build fails, with a message naming the file and field, when a post:
+The build stops, naming the file and field, when:
 
-- uses a type, topic, source, or series that isn't defined in `src/data/`
-- has `series` without `seriesPart`, or the reverse
-- uses the same `seriesPart` as another post in that series
-- sets `status` on anything other than a project
+- a post or book uses a type, topic, or series that isn't defined
+- a journal post lists other topics, or a non-journal post uses the journal topic
+- `series` is set without `seriesPart`, or the reverse
+- two posts claim the same part of a series
+- `status` is set on a post that isn't a project
+- a rating isn't a multiple of 0.5 between 0 and 5
+- a book's `finished` date is before its `started` date
+- `taxonomy.yaml` or `series.yaml` has a malformed key or entry
+
+## Deployment
+
+Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site
+and publishes it to https://jaeincha.github.io. In the repository's
+**Settings → Pages**, **Source** must be set to **GitHub Actions**.
+
+## Design
+
+The layout and interface are inspired by
+[Tania Rascia's website](https://www.taniarascia.com)
+([source](https://github.com/taniarascia/taniarascia.com), MIT License).
+See [CREDITS.md](CREDITS.md) for details and other credits.

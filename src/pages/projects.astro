@@ -1,41 +1,15 @@
 ---
-import { Image } from 'astro:assets';
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { TOPICS } from '../data/taxonomy';
-import { getPosts, postUrl } from '../lib/posts';
+import ProjectList from '../components/ProjectList.astro';
+import { getPosts } from '../lib/posts';
 
 const projects = (await getPosts()).filter((p) => p.data.type === 'project');
-const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' };
 ---
 
-<BaseLayout title="Projects" description="Things I've built, with write-ups and code.">
+<BaseLayout title="Projects" description="Things I've built, with write-ups, demos, and code.">
   <header class="page-header">
     <h1>Projects</h1>
-    <p class="lede">Things I've built, with write-ups and code.</p>
+    <p class="lede">Things I've built, with write-ups, demos, and code.</p>
   </header>
-
-  {projects.length === 0 ? (
-    <p class="empty">No projects yet.</p>
-  ) : (
-    <ul class="project-grid">
-      {projects.map((p) => (
-        <li class="project-card">
-          {p.data.thumbnail ? (
-            <Image class="project-thumb" src={p.data.thumbnail} alt="" width={640} />
-          ) : (
-            <div class="project-thumb project-thumb-empty" aria-hidden="true" />
-          )}
-          <div class="project-body">
-            <h2><a href={postUrl(p)}>{p.data.title}</a></h2>
-            <p>{p.data.summary}</p>
-            <p class="project-facts">
-              {p.data.status && <span class="status" data-status={p.data.status}>{statusLabel[p.data.status]}</span>}
-              <span>{p.data.topics.map((t) => TOPICS[t].label).join(', ')}</span>
-            </p>
-            {p.data.github && <a class="project-repo" href={`https://github.com/${p.data.github}`}>Code on GitHub</a>}
-          </div>
-        </li>
-      ))}
-    </ul>
-  )}
+  {projects.length ? <ProjectList projects={projects} /> : <p class="empty">No projects yet.</p>}
 </BaseLayout>

@@ -1,0 +1,25 @@
+---
+/** A book cover image, or a generated cover when there's no image. */
+import { Image } from 'astro:assets';
+import type { Book } from '../lib/books';
+
+interface Props {
+  book: Book;
+  width: number;
+  class?: string;
+  loading?: 'lazy' | 'eager';
+}
+
+const { book, width, class: cls, loading = 'lazy' } = Astro.props;
+const { cover, title, authors } = book.data;
+const hue = [...title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+---
+
+{cover ? (
+  <Image class:list={['cover', cls]} src={cover} alt={`Cover of ${title}`} width={width} loading={loading} />
+) : (
+  <span class:list={['cover', 'cover-generated', cls]} style={`--cover-hue: ${hue}; width: ${width}px; font-size: ${Math.max(7, width / 7)}px`} role="img" aria-label={`${title} (no cover image)`}>
+    <span class="cover-generated-title">{title}</span>
+    <span class="cover-generated-author">{authors[0]}</span>
+  </span>
+)}

@@ -1,0 +1,22 @@
+---
+/** Star rating in 0.5 steps, with an optional color-coded score box. */
+import { ratingColor } from '../lib/books';
+
+interface Props {
+  rating?: number;
+  score?: boolean;
+  size?: 'sm' | 'md';
+}
+
+const { rating, score = false, size = 'md' } = Astro.props;
+---
+
+{rating !== undefined && (
+  <span class:list={['rating', `rating-${size}`]}>
+    <span class="stars" role="img" aria-label={`${rating} out of 5 stars`}>
+      <span class="stars-base" aria-hidden="true">★★★★★</span>
+      <span class="stars-fill" aria-hidden="true" style={`width: ${(rating / 5) * 100}%`}>★★★★★</span>
+    </span>
+    {score && <span class="score" style={`--score-color: ${ratingColor(rating)}`}>{rating.toFixed(1)}</span>}
+  </span>
+)}

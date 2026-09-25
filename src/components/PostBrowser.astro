@@ -1,0 +1,214 @@
+---
+/**
+ * The Posts page. Every filter URL (/posts/, /posts/type/x/, /posts/topic/y/)
+ * renders this same component with a different starting filter, and the
+ * buttons switch filters in place without reloading.
+ */
+import Tags from './Tags.astro';
+import { getPosts, typeMenu, topicMenu, postUrl, formatDate } from '../lib/posts';
+import { TYPES, TOPICS } from '../lib/taxonomy';
+
+interface Props {
+  type?: string;
+  topic?: string;
+}
+
+const props = Astro.props;
+// Journal is both a type and a topic; treat both URLs as the Journal type.
+const type = props.topic === 'journal' ? 'journal' : (props.type ?? '');
+const topic = props.topic === 'journal' ? '' : (props.topic ?? '');
+const posts = await getPosts();
+const types = typeMenu(posts);
+const topics = topicMenu(posts).flatMap((g) => g.topics);
+
+const byYear = new Map<number, typeof posts>();
+for (const p of posts) {
+  const y = p.data.date.getUTCFullYear();
+  byYear.set(y, [...(byYear.get(y) ?? []), p]);
+}
+
+const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
+---
+
+<div class="post-browser" data-post-browser data-initial-type={type} data-initial-topic={topic}>
+  <header class="page-header">
+    <h1 data-browser-heading>{heading}</h1>
+    <p class="lede">Study notes, paper reviews, projects, and journal entries.</p>
+  </header>
+
+  <div class="quick-filters">
+    <div class="filter-row" role="group" aria-label="Filter by type">
+      <span class="filter-label">Type</span>
+      {types.map((t) => (
+        <button type="button" class="quick-filter" data-family="type" data-value={t.key} data-label={t.label} aria-pressed={t.key === type ? 'true' : 'false'}>
+          {t.label}
+        </button>
+      ))}
+    </div>
+    {topics.length > 0 && (
+      <div class="filter-row" role="group" aria-label="Filter by topic">
+        <span class="filter-label">Topic</span>
+        {topics.map((t) => (
+          <button type="button" class="quick-filter" data-family="topic" data-value={t.key} data-label={t.label} aria-pressed={t.key === topic ? 'true' : 'false'}>
+            {t.label}
+          </button>
+        ))}
+      </div>
+    )}
+  </div>
+
+  <div class="searchbar-wrap">
+    <input
+      type="search"
+      class="searchbar"
+      placeholder={`Search ${posts.length} posts...`}
+      aria-label="Search posts"
+      autocomplete="off"
+      data-browser-search
+    />
+  </div>
+  <p class="browser-status" aria-live="polite" data-browser-status></p>
+
+  {posts.length === 0 ? (
+    <p class="empty">No posts yet.</p>
+  ) : (
+    [...byYear].map(([year, list]) => (
+      <section class="year-group" data-year-group>
+        <h2 class="year-heading">{year}</h2>
+        <ul class="post-rows">
+          {list.map((p) => (
+            <li
+              class="post-row"
+              data-type={p.data.type}
+              data-topics={p.data.topics.join(' ')}
+              data-url={postUrl(p)}
+              data-text={[p.data.title, p.data.summary, TYPES[p.data.type], ...p.data.topics.map((t) => TOPICS[t])].join(' ').toLowerCase()}
+            >
+              <a class="post-row-title" href={postUrl(p)}>
+                {p.data.title}
+                {p.data.draft && <span class="draft-flag">Draft</span>}
+              </a>
+              <time class="post-row-date" datetime={p.data.date.toISOString()}>{formatDate(p.data.date, { month: 'short', day: 'numeric' })}</time>
+              <Tags type={p.data.type} topics={p.data.topics} />
+            </li>
+          ))}
+        </ul>
+      </section>
+    ))
+  )}
+  <p class="empty" hidden data-browser-empty>No posts match these filters. Clear a filter or change the search.</p>
+</div>
+
+<script>
+  type Pagefind = { search: (q: string) => Promise<{ results: { data: () => Promise<{ url: string }> }[] }> };
+
+  document.querySelectorAll<HTMLElement>('[data-post-browser]').forEach((root) => {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('.quick-filter')];
+    const rows = [...root.querySelectorAll<HTMLElement>('.post-row')];
+    const groups = [...root.querySelectorAll<HTMLElement>('[data-year-group]')];
+    const input = root.querySelector<HTMLInputElement>('[data-browser-search]')!;
+    const status = root.querySelector('[data-browser-status]')!;
+    const empty = root.querySelector<HTMLElement>('[data-browser-empty]')!;
+    const heading = root.querySelector('[data-browser-heading]')!;
+    const labelOf = (family: string, value: string) =>
+      buttons.find((b) => b.dataset.family === family && b.dataset.value === value)?.dataset.label ?? value;
+
+    const params = new URLSearchParams(location.search);
+    const state = {
+      type: params.get('type') ?? root.dataset.initialType ?? '',
+      topic: params.get('topic') ?? root.dataset.initialTopic ?? '',
+      q: params.get('q') ?? '',
+    };
+    input.value = state.q;
+
+    // Full-text search through Pagefind once the site is built; plain text matching otherwise.
+    let pagefind: Pagefind | null | undefined;
+    async function getPagefind() {
+      if (pagefind === undefined) {
+        try {
+          // Imported at runtime so the bundler doesn't rewrite it; the file only exists after a build.
+          const load = new Function('p', 'return import(p)') as (p: string) => Promise<Pagefind>;
+          pagefind = await load('/pagefind/pagefind.js');
+        } catch {
+          pagefind = null;
+        }
+      }
+      return pagefind;
+    }
+
+    async function matchingUrls(q: string): Promise<Set<string> | null> {
+      if (!q) return null;
+      const pf = await getPagefind();
+      if (!pf) return null;
+      const res = await pf.search(q);
+      const data = await Promise.all(res.results.map((r) => r.data()));
+      return new Set(data.map((d) => new URL(d.url, location.origin).pathname));
+    }
+
+    function syncUrl() {
+      let path = '/posts/';
+      const qs = new URLSearchParams();
+      if (state.type) path = `/posts/type/${state.type}/`;
+      else if (state.topic) path = `/posts/topic/${state.topic}/`;
+      if (state.type && state.topic) qs.set('topic', state.topic);
+      if (state.q) qs.set('q', state.q);
+      const url = path + (qs.size ? `?${qs}` : '');
+      if (url !== location.pathname + location.search) history.replaceState(null, '', url);
+
+      // Keep the sidebar's current-page marker in step with the filters.
+      const key = state.type ? `type:${state.type}` : state.topic ? `topic:${state.topic}` : '';
+      document.querySelectorAll<HTMLElement>('[data-filter-link]').forEach((a) => {
+        if (a.dataset.filterLink === key) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+
+      const parts = [state.type && labelOf('type', state.type), state.topic && labelOf('topic', state.topic)].filter(Boolean);
+      heading.textContent = parts.length ? parts.join(' in ') : 'All posts';
+    }
+
+    let run = 0;
+    async function apply() {
+      const mine = ++run;
+      buttons.forEach((b) =>
+        b.setAttribute('aria-pressed', String(state[b.dataset.family as 'type' | 'topic'] === b.dataset.value)),
+      );
+      const q = state.q.trim().toLowerCase();
+      const urls = await matchingUrls(q);
+      if (mine !== run) return;
+
+      let shown = 0;
+      for (const row of rows) {
+        const ok =
+          (!state.type || row.dataset.type === state.type) &&
+          (!state.topic || row.dataset.topics!.split(' ').includes(state.topic)) &&
+          (!q || (urls ? urls.has(row.dataset.url!) : row.dataset.text!.includes(q)));
+        row.hidden = !ok;
+        if (ok) shown++;
+      }
+      groups.forEach((g) => (g.hidden = !g.querySelector('.post-row:not([hidden])')));
+      empty.hidden = shown > 0 || rows.length === 0;
+      const filtering = state.type || state.topic || q;
+      status.textContent = filtering ? `${shown} of ${rows.length} posts` : '';
+      syncUrl();
+    }
+
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        const family = b.dataset.family as 'type' | 'topic';
+        state[family] = state[family] === b.dataset.value ? '' : b.dataset.value!;
+        apply();
+      }),
+    );
+
+    let timer: number | undefined;
+    input.addEventListener('input', () => {
+      clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        state.q = input.value;
+        apply();
+      }, 150);
+    });
+
+    apply();
+  });
+</script>

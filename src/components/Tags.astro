@@ -1,0 +1,19 @@
+---
+/** A post's type and topics, side by side. Journal posts show a single tag. */
+import { TYPES, TOPICS } from '../lib/taxonomy';
+
+interface Props {
+  type: string;
+  topics: string[];
+}
+
+const { type, topics } = Astro.props;
+const shownTopics = type === 'journal' ? [] : topics;
+---
+
+<ul class="tags">
+  <li><a class="tag tag-type" href={`/posts/type/${type}/`}>{TYPES[type]}</a></li>
+  {shownTopics.map((t) => (
+    <li><a class="tag" href={`/posts/topic/${t}/`}>{TOPICS[t]}</a></li>
+  ))}
+</ul>

@@ -1,0 +1,38 @@
+---
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+}
+
+const headings = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3);
+---
+
+{headings.length > 1 && (
+  <nav class="toc" aria-labelledby="toc-heading">
+    <p class="toc-heading" id="toc-heading">On this page</p>
+    <ul>
+      {headings.map((h) => (
+        <li class:list={[`toc-depth-${h.depth}`]}>
+          <a href={`#${h.slug}`}>{h.text}</a>
+        </li>
+      ))}
+    </ul>
+  </nav>
+)}
+
+<script>
+  // Highlight the section currently in view.
+  const links = [...document.querySelectorAll<HTMLAnchorElement>('.toc a')];
+  if (links.length) {
+    const targets = links.map((a) => document.getElementById(decodeURIComponent(a.hash.slice(1)))).filter(Boolean) as HTMLElement[];
+    const observer = new IntersectionObserver(
+      () => {
+        const top = targets.filter((t) => t.getBoundingClientRect().top < window.innerHeight * 0.3).pop() ?? targets[0];
+        links.forEach((a) => a.toggleAttribute('data-active', a.hash === `#${top.id}`));
+      },
+      { rootMargin: '0px 0px -70% 0px' },
+    );
+    targets.forEach((t) => observer.observe(t));
+  }
+</script>
