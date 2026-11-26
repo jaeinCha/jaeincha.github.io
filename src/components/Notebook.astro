@@ -1,0 +1,82 @@
+---
+/**
+ * Renders a Jupyter notebook inside a post.
+ *
+ * In an .mdx post:  <Notebook src="rob501/kalman-filter.ipynb" />
+ * The path is relative to src/content/posts/. No import line is needed.
+ */
+import { Code } from 'astro-expressive-code/components';
+import { parseNotebook } from '../lib/notebook';
+import { SITE } from '../data/site';
+
+interface Props {
+  src: string;
+  /** Hide the code and show only text and outputs. */
+  hideCode?: boolean;
+}
+
+const { src, hideCode = false } = Astro.props;
+
+const raws = import.meta.glob('/src/content/posts/**/*.ipynb', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const urls = import.meta.glob('/src/content/posts/**/*.ipynb', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+
+const key = `/src/content/posts/${src.replace(/^\.?\//, '')}`;
+if (!raws[key]) {
+  const found = Object.keys(raws).map((k) => k.replace('/src/content/posts/', '')).join(', ') || 'none';
+  throw new Error(`Notebook "${src}" not found in src/content/posts/. Notebooks found: ${found}`);
+}
+
+const { language, cells } = parseNotebook(raws[key], key);
+const repoPath = SITE.repo.replace('https://github.com/', '');
+const githubUrl = `${SITE.repo}/blob/main${key}`;
+const colabUrl = `https://colab.research.google.com/github/${repoPath}/blob/main${key}`;
+const fileName = src.split('/').pop();
+---
+
+<figure class="notebook">
+  <figcaption class="notebook-bar">
+    <span class="notebook-name">{fileName}</span>
+    <span class="notebook-links">
+      <a href={urls[key]} download={fileName}>Download</a>
+      <a href={githubUrl}>View on GitHub</a>
+      <a href={colabUrl}>Open in Colab</a>
+    </span>
+  </figcaption>
+
+  {cells.map((cell) =>
+    cell.kind === 'markdown' ? (
+      <div class="nb-markdown prose" set:html={cell.html} />
+    ) : (
+      <div class="nb-code-cell">
+        {!hideCode && cell.source.trim() && (
+          <div class="nb-input">
+            <span class="nb-prompt" aria-hidden="true">[{cell.count ?? ' '}]</span>
+            <div class="nb-input-code"><Code code={cell.source} lang={language} /></div>
+          </div>
+        )}
+        {cell.outputs.length > 0 && (
+          <div class="nb-outputs">
+            {cell.outputs.map((o) => {
+              switch (o.kind) {
+                case 'stream':
+                  return <pre class:list={['nb-stream', { 'nb-stderr': o.name === 'stderr' }]}>{o.text}</pre>;
+                case 'error':
+                  return <pre class="nb-error">{o.text}</pre>;
+                case 'text':
+                  return <pre class="nb-text">{o.text}</pre>;
+                case 'image':
+                  return <img class="nb-image" src={o.src} alt="Notebook output" loading="lazy" />;
+                case 'svg':
+                  return <div class="nb-svg" set:html={o.svg} />;
+                case 'html':
+                  return <div class="nb-html" set:html={o.html} />;
+                case 'markdown':
+                  return <div class="nb-markdown-output" set:html={o.html} />;
+              }
+            })}
+          </div>
+        )}
+      </div>
+    ),
+  )}
+</figure>

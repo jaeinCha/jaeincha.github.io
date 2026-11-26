@@ -1,10 +1,27 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
+import { unified } from '@astrojs/markdown-remark';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
+import expressiveCode from 'astro-expressive-code';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import remarkMermaid from './src/plugins/remark-mermaid.mjs';
 
 export default defineConfig({
   // GitHub user sites are served from the lowercase username.
   site: 'https://jaeincha.github.io',
-  integrations: [mdx(), sitemap()],
+  markdown: {
+    // The remark/rehype pipeline, for math (KaTeX) and mermaid diagrams.
+    processor: unified({
+      remarkPlugins: [remarkMermaid, remarkMath],
+      rehypePlugins: [rehypeKatex],
+    }),
+  },
+  integrations: [
+    // Must come before mdx(). Settings are in ec.config.mjs.
+    expressiveCode(),
+    mdx(),
+    sitemap(),
+  ],
 });

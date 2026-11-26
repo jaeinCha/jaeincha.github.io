@@ -13,7 +13,11 @@ to the series page, and the links at the bottom move between parts.
 
 ## Direct proof
 
-Placeholder text. Math rendering arrives in the next phase.
+To show that $\sqrt{2}$ is irrational, suppose $\sqrt{2} = p/q$ in lowest terms. Then
+
+$$p^2 = 2q^2,$$
+
+so $p$ is even, and so is $q$: a contradiction.
 
 ## Proof by contradiction
 

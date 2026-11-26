@@ -1,6 +1,9 @@
 ---
 import { render } from 'astro:content';
+import 'katex/dist/katex.min.css';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import Comments from '../../components/Comments.astro';
+import Mermaid from '../../components/Mermaid.astro';
 import BookCover from '../../components/BookCover.astro';
 import Stars from '../../components/Stars.astro';
 import { getBooks, STATUS_LABEL } from '../../lib/books';
@@ -66,5 +69,8 @@ const monthYear = { month: 'short', year: 'numeric' } as const;
         </ul>
       </section>
     )}
+
+    <Comments />
   </article>
+  <Mermaid />
 </BaseLayout>

@@ -33,7 +33,7 @@ export const FILES = {
 };
 
 export const PROFILE = {
-  greeting: "Hi, I'm Jaein.",
+  greeting: 'Jaein Cha',
   // Draft bio. Each string is one paragraph; edit freely.
   bio: [
     "I'm an M.S. Robotics student at the University of Michigan. Before that, I worked as a firmware engineer at IBM and studied Computer Engineering at Texas A&M University, with minors in mathematics and statistics.",
@@ -61,3 +61,14 @@ export const SOCIAL: ExternalLink[] = [
   { label: 'LinkedIn', url: '' },
   { label: 'Email', url: '' }, // use 'mailto:you@example.com'
 ];
+
+/**
+ * Comments, powered by giscus (GitHub Discussions). Comments stay off until
+ * repoId and categoryId are filled in. See "Comments" in the README for setup.
+ */
+export const GISCUS = {
+  repo: 'jaeinCha/jaeinCha.github.io',
+  repoId: '',
+  category: 'Comments',
+  categoryId: '',
+};

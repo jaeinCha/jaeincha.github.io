@@ -19,7 +19,9 @@ const type = props.topic === 'journal' ? 'journal' : (props.type ?? '');
 const topic = props.topic === 'journal' ? '' : (props.topic ?? '');
 const posts = await getPosts();
 const types = typeMenu(posts);
-const topics = topicMenu(posts).flatMap((g) => g.topics);
+const topics: { key: string; label: string; count?: number }[] = topicMenu(posts).flatMap((g) => g.topics);
+// A topic that isn't featured (reached from a post's tag or the Index) gets its own button.
+if (topic && !topics.some((t) => t.key === topic)) topics.push({ key: topic, label: TOPICS[topic] });
 
 const byYear = new Map<number, typeof posts>();
 for (const p of posts) {
@@ -30,7 +32,7 @@ for (const p of posts) {
 const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
 ---
 
-<div class="post-browser" data-post-browser data-initial-type={type} data-initial-topic={topic}>
+<div class="post-browser" data-post-browser data-initial-type={type} data-initial-topic={topic} data-labels={JSON.stringify({ ...TYPES, ...TOPICS })}>
   <header class="page-header">
     <h1 data-browser-heading>{heading}</h1>
     <p class="lede">Study notes, paper reviews, projects, and journal entries.</p>
@@ -110,8 +112,8 @@ const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
     const status = root.querySelector('[data-browser-status]')!;
     const empty = root.querySelector<HTMLElement>('[data-browser-empty]')!;
     const heading = root.querySelector('[data-browser-heading]')!;
-    const labelOf = (family: string, value: string) =>
-      buttons.find((b) => b.dataset.family === family && b.dataset.value === value)?.dataset.label ?? value;
+    const labels = JSON.parse(root.dataset.labels ?? '{}') as Record<string, string>;
+    const labelOf = (_family: string, value: string) => labels[value] ?? value;
 
     const params = new URLSearchParams(location.search);
     const state = {

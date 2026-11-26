@@ -1,7 +1,10 @@
 ---
 import type { MarkdownHeading } from 'astro';
 import { getEntry } from 'astro:content';
+import 'katex/dist/katex.min.css';
 import BaseLayout from './BaseLayout.astro';
+import Comments from '../components/Comments.astro';
+import Mermaid from '../components/Mermaid.astro';
 import Tags from '../components/Tags.astro';
 import Toc from '../components/Toc.astro';
 import { SERIES } from '../lib/taxonomy';
@@ -76,10 +79,13 @@ if (series) {
           )}
         </nav>
       )}
+
+      <Comments />
     </article>
 
     <aside class="post-aside">
       <Toc headings={headings} />
     </aside>
   </div>
+  <Mermaid />
 </BaseLayout>

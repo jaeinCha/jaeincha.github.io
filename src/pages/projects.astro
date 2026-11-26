@@ -1,15 +1,50 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import Icon from '../components/Icon.astro';
+import ProjectGrid from '../components/ProjectGrid.astro';
 import ProjectList from '../components/ProjectList.astro';
 import { getPosts } from '../lib/posts';
 
 const projects = (await getPosts()).filter((p) => p.data.type === 'project');
 ---
 
-<BaseLayout title="Projects" description="Things I've built, with write-ups, demos, and code.">
+<BaseLayout title="Projects" description="Things I've built, with write-ups, demos, and code." wide>
   <header class="page-header">
     <h1>Projects</h1>
     <p class="lede">Things I've built, with write-ups, demos, and code.</p>
   </header>
-  {projects.length ? <ProjectList projects={projects} /> : <p class="empty">No projects yet.</p>}
+
+  {projects.length === 0 ? (
+    <p class="empty">No projects yet.</p>
+  ) : (
+    <div data-projects>
+      <div class="segmented projects-toggle" role="group" aria-label="Layout">
+        <button type="button" data-layout="cards" aria-pressed="true"><Icon name="grid" size={16} /> Cards</button>
+        <button type="button" data-layout="list" aria-pressed="false"><Icon name="list" size={16} /> List</button>
+      </div>
+      <div data-layout-view="cards"><ProjectGrid projects={projects} /></div>
+      <div data-layout-view="list" class="projects-list-view" hidden><ProjectList projects={projects} /></div>
+    </div>
+  )}
 </BaseLayout>
+
+<script>
+  const root = document.querySelector<HTMLElement>('[data-projects]');
+  if (root) {
+    const buttons = [...root.querySelectorAll<HTMLButtonElement>('[data-layout]')];
+    const views = [...root.querySelectorAll<HTMLElement>('[data-layout-view]')];
+    const show = (layout: string) => {
+      buttons.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.layout === layout)));
+      views.forEach((v) => (v.hidden = v.dataset.layoutView !== layout));
+    };
+    let saved: string | null = null;
+    try { saved = localStorage.getItem('projects-layout'); } catch {}
+    show(saved === 'list' ? 'list' : 'cards');
+    buttons.forEach((b) =>
+      b.addEventListener('click', () => {
+        show(b.dataset.layout!);
+        try { localStorage.setItem('projects-layout', b.dataset.layout!); } catch {}
+      }),
+    );
+  }
+</script>

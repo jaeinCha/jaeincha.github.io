@@ -254,6 +254,14 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
     app.querySelectorAll<HTMLButtonElement>('[data-group]').forEach((b) =>
       b.addEventListener('click', () => { state.group = b.dataset.group!; render(); }),
     );
+    // Filters can come from the URL, e.g. /bookshelf/?topic=control from the Index.
+    const params = new URLSearchParams(location.search);
+    filterEls.forEach((el) => {
+      const v = params.get(el.dataset.filter!);
+      if (v === null) return;
+      if (el instanceof HTMLInputElement) el.checked = v === 'true';
+      else if ([...el.options].some((o) => o.value === v)) el.value = v;
+    });
     [...filterEls, sortSel].forEach((el) => el.addEventListener('change', render));
     search.addEventListener('input', render);
     render();

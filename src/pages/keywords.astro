@@ -1,81 +1,70 @@
 ---
-/** An alphabetical index of every type, topic, and series, like the index of a book. */
+/**
+ * An alphabetical index of topics, like the index of a book.
+ * Lists every topic used by at least one post or book, featured or not.
+ * Types and series are left out; they have their own places in the sidebar.
+ */
 import BaseLayout from '../layouts/BaseLayout.astro';
-import { TYPES, TOPICS, SERIES } from '../lib/taxonomy';
+import { TOPICS } from '../lib/taxonomy';
 import { getPosts, count } from '../lib/posts';
 import { getBooks } from '../lib/books';
 
 const posts = await getPosts();
 const books = await getBooks();
-const typeCounts = count(posts.map((p) => [p.data.type]));
-const topicCounts = count(posts.map((p) => p.data.topics));
-const bookTopicCounts = count(books.map((b) => b.data.topics));
-const seriesCounts = count(posts.map((p) => (p.data.series ? [p.data.series] : [])));
+const postCounts = count(posts.map((p) => p.data.topics));
+const bookCounts = count(books.map((b) => b.data.topics));
 
-interface Entry {
-  label: string;
-  kind: 'Type' | 'Topic' | 'Series';
-  href: string;
-  posts: number;
-  books: number;
-}
-
-const entries: Entry[] = [
-  ...Object.entries(TYPES).map(([k, label]) => ({
-    label, kind: 'Type' as const, href: `/posts/type/${k}/`, posts: typeCounts.get(k) ?? 0, books: 0,
-  })),
-  ...Object.entries(TOPICS)
-    .filter(([k]) => k !== 'journal') // Journal is listed once, as a type.
-    .map(([k, label]) => ({
-      label, kind: 'Topic' as const, href: `/posts/topic/${k}/`, posts: topicCounts.get(k) ?? 0, books: bookTopicCounts.get(k) ?? 0,
-    })),
-  ...Object.entries(SERIES).map(([k, s]) => ({
-    label: s.title, kind: 'Series' as const, href: `/series/${k}/`, posts: seriesCounts.get(k) ?? 0, books: 0,
-  })),
-]
-  .filter((e) => e.posts + e.books > 0 || e.kind === 'Series')
+const entries = Object.entries(TOPICS)
+  .filter(([key]) => key !== 'journal') // Journal is a type, listed in the sidebar.
+  .map(([key, label]) => ({ key, label, posts: postCounts.get(key) ?? 0, books: bookCounts.get(key) ?? 0 }))
+  .filter((e) => e.posts + e.books > 0)
   .sort((a, b) => a.label.localeCompare(b.label, 'en', { sensitivity: 'base' }));
 
 const letterOf = (s: string) => {
   const c = s.trim()[0]?.toUpperCase() ?? '#';
   return /[A-Z]/.test(c) ? c : '#';
 };
-const byLetter = new Map<string, Entry[]>();
+const byLetter = new Map<string, typeof entries>();
 for (const e of entries) byLetter.set(letterOf(e.label), [...(byLetter.get(letterOf(e.label)) ?? []), e]);
 const alphabet = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ', '#'];
+const anchor = (l: string) => `letter-${l === '#' ? 'other' : l}`;
 
-const counts = (e: Entry) =>
-  [e.posts && `${e.posts} ${e.posts === 1 ? 'post' : 'posts'}`, e.books && `${e.books} ${e.books === 1 ? 'book' : 'books'}`]
-    .filter(Boolean)
-    .join(', ') || 'no posts yet';
+const postsHref = (key: string) => `/posts/topic/${key}/`;
+const booksHref = (key: string) => `/bookshelf/?topic=${key}`;
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 ---
 
-<BaseLayout title="Index" description="Every type, topic, and series on the site, in alphabetical order.">
+<BaseLayout title="Index" description="Every topic on the site, in alphabetical order.">
   <header class="page-header">
     <h1>Index</h1>
-    <p class="lede">Every type, topic, and series on the site, in alphabetical order.</p>
+    <p class="lede">Every topic on the site, in alphabetical order.</p>
   </header>
 
-  <nav class="letter-bar" aria-label="Jump to letter">
-    {alphabet.map((l) =>
-      byLetter.has(l) ? <a href={`#letter-${l === '#' ? 'other' : l}`}>{l}</a> : <span aria-hidden="true">{l}</span>,
-    )}
-  </nav>
-
-  <div class="index-letters">
-    {alphabet.filter((l) => byLetter.has(l)).map((l) => (
-      <section class="index-letter" id={`letter-${l === '#' ? 'other' : l}`}>
-        <h2 class="index-letter-heading">{l}</h2>
-        <ul class="index-entries">
-          {byLetter.get(l)!.map((e) => (
-            <li>
-              <a href={e.href}>{e.label}</a>
-              <span class="index-kind">{e.kind}</span>
-              <span class="index-count">{counts(e)}</span>
-            </li>
-          ))}
-        </ul>
-      </section>
-    ))}
-  </div>
+  {entries.length === 0 ? (
+    <p class="empty">No topics yet.</p>
+  ) : (
+    <>
+      <nav class="letter-bar" aria-label="Jump to letter">
+        {alphabet.map((l) => (byLetter.has(l) ? <a href={`#${anchor(l)}`}>{l}</a> : <span aria-hidden="true">{l}</span>))}
+      </nav>
+      <div class="index-letters">
+        {alphabet.filter((l) => byLetter.has(l)).map((l) => (
+          <section class="index-letter" id={anchor(l)}>
+            <h2 class="index-letter-heading">{l}</h2>
+            <ul class="index-entries">
+              {byLetter.get(l)!.map((e) => (
+                <li>
+                  <a href={e.posts ? postsHref(e.key) : booksHref(e.key)}>{e.label}</a>
+                  <span class="index-count">
+                    {e.posts > 0 && <a href={postsHref(e.key)}>{plural(e.posts, 'post')}</a>}
+                    {e.books > 0 && <a href={booksHref(e.key)}>{plural(e.books, 'book')}</a>}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </>
+  )}
 </BaseLayout>

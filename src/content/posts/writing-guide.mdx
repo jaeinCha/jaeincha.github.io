@@ -1,0 +1,122 @@
+---
+title: "Writing Guide"
+date: 2026-09-24
+summary: "How to write math, code, diagrams, notebooks, and more in posts. A draft, so it's only visible in local preview."
+type: study-note
+topics: [math]
+draft: true
+---
+
+This post is a reference for formatting. It's a draft, so it only shows up in
+`npm run dev`. Open `src/content/posts/writing-guide.mdx` next to this page to
+see the source for each example.
+
+## Math
+
+Inline math goes between single dollar signs: the rotation matrix
+$R(\theta) \in SO(2)$ satisfies $R^\top R = I$.
+
+Display math goes between double dollar signs on their own lines:
+
+$$
+\dot{x} = A x + B u, \qquad
+J = \int_0^\infty \left( x^\top Q x + u^\top R u \right) dt
+$$
+
+Aligned equations work too:
+
+$$
+\begin{aligned}
+\hat{x}_{k|k-1} &= F \hat{x}_{k-1|k-1} + B u_k \\
+P_{k|k-1} &= F P_{k-1|k-1} F^\top + Q
+\end{aligned}
+$$
+
+## Code
+
+Put the language after the opening fence. A `title` adds a file name, and
+numbers in braces highlight lines:
+
+```python title="kalman.py" {4-5}
+import numpy as np
+
+def predict(x, P, F, Q):
+    x = F @ x
+    P = F @ P @ F.T + Q
+    return x, P
+```
+
+Add `showLineNumbers` for line numbers, and mark added or removed lines with
+`ins` and `del`:
+
+```cpp showLineNumbers ins={3} del={2}
+int main() {
+  std::cout << "hello";
+  std::cout << "hello, robot" << std::endl;
+}
+```
+
+Long blocks can hide lines behind a click with `collapse`:
+
+```python collapse={1-6}
+import numpy as np
+import matplotlib.pyplot as plt
+from dataclasses import dataclass
+from typing import Optional
+import rclpy
+from rclpy.node import Node
+
+class Controller(Node):
+    def __init__(self):
+        super().__init__("controller")
+```
+
+Terminal commands use `sh`:
+
+```sh
+ros2 launch my_robot bringup.launch.py
+```
+
+## Diagrams
+
+A code block with the language `mermaid` becomes a diagram:
+
+```mermaid
+flowchart LR
+  S[Sensors] --> E[State estimation]
+  E --> P[Planning]
+  P --> C[Control]
+  C --> A[Actuators]
+  A -. feedback .-> S
+```
+
+## Notebooks
+
+Posts ending in `.mdx` can embed a Jupyter notebook stored anywhere under
+`src/content/posts/`. The path is relative to that folder:
+
+```mdx
+<Notebook src="rob501/least-squares.ipynb" />
+```
+
+Add `hideCode` to show only the text and outputs. The rendered notebook for this
+example is in the "Implementing Least Squares" sample post.
+
+## Tables, footnotes, and quotes
+
+| Method | Handles nonlinearity | Cost |
+|---|---|---|
+| EKF | Linearizes | Low |
+| UKF | Sigma points | Medium |
+| Particle filter | Fully | High |
+
+Footnotes go at the end of the post.[^1]
+
+> Block quotes are good for definitions or key results.
+
+[^1]: Like this one.
+
+## Images
+
+Put an image next to the post and link it with a relative path:
+`![Robot arm](./images/arm.jpg)`. Images are resized and optimized at build time.

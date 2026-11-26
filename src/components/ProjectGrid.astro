@@ -1,0 +1,47 @@
+---
+/** Projects as cards with a thumbnail, as on the first version of the site. */
+import { Image } from 'astro:assets';
+import { postUrl, type Post } from '../lib/posts';
+import { TOPICS, SERIES } from '../lib/taxonomy';
+
+interface Props {
+  projects: Post[];
+}
+
+const { projects } = Astro.props;
+const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' } as const;
+const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+---
+
+<ul class="project-grid">
+  {projects.map((p) => (
+    <li class="project-card">
+      <a class="project-thumb-link" href={postUrl(p)} tabindex="-1" aria-hidden="true">
+        {p.data.thumbnail ? (
+          <Image class="project-thumb" src={p.data.thumbnail} alt="" width={640} />
+        ) : (
+          <span class="project-thumb project-thumb-empty" style={`--thumb-hue: ${hue(p.data.title)}`}></span>
+        )}
+      </a>
+      <div class="project-card-body">
+        <p class="project-card-top">
+          <span>{p.data.date.getUTCFullYear()}</span>
+          {p.data.status && <span class="status">{statusLabel[p.data.status]}</span>}
+        </p>
+        <h3 class="project-card-title"><a href={postUrl(p)}>{p.data.title}</a></h3>
+        <p class="project-card-summary">{p.data.summary}</p>
+        {p.data.series && (
+          <p class="project-card-series">Part {p.data.seriesPart} of <a href={`/series/${p.data.series}/`}>{SERIES[p.data.series].title}</a></p>
+        )}
+        <ul class="tags">
+          {p.data.topics.map((t) => <li><a class="tag" href={`/posts/topic/${t}/`}>{TOPICS[t]}</a></li>)}
+        </ul>
+        <p class="project-links">
+          <a href={postUrl(p)}>Article</a>
+          {p.data.demo && <a href={p.data.demo}>Demo</a>}
+          {p.data.github && <a href={`https://github.com/${p.data.github}`}>Source</a>}
+        </p>
+      </div>
+    </li>
+  ))}
+</ul>

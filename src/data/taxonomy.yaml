@@ -1,4 +1,11 @@
-# Types and topics used to tag posts.
+# Types and topics used to tag posts and books.
+#
+# All of these are tags. Some are featured:
+# - Types and the topics under `topics:` appear in the sidebar menu and as
+#   filter buttons on the Posts page.
+# - Topics under `more-topics:` work the same way on posts and books, and are
+#   listed in the Index, but don't take up space in the menu or filter buttons.
+#   Move a topic between the two sections to feature it or not.
 #
 # - Every post has exactly one type.
 # - Every post has at least one topic. Journal posts get the "journal" topic
@@ -36,3 +43,10 @@ topics:
     embedded: Embedded
     ros: ROS
   journal: Journal
+
+# Topics that aren't featured in the menu or filter buttons.
+# Same format as above, without headings: key: Label
+more-topics:
+  slam: SLAM
+  kalman-filter: Kalman filter
+  reinforcement-learning: Reinforcement learning

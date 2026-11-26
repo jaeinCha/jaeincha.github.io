@@ -17,6 +17,8 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 | Books | `src/content/books/` (covers in `src/content/books/covers/`) |
 | Templates to copy | `templates/post.md`, `templates/book.md` |
 | Styles | `src/styles/global.css` |
+| Code block settings | `ec.config.mjs` |
+| Formatting reference | `src/content/posts/writing-guide.mdx` (a draft, visible in `npm run dev`) |
 
 ## Local preview
 
@@ -49,11 +51,58 @@ Set `draft: true` to keep a post off the published site while you work on it.
 Drafts are still visible to anyone reading the repository on GitHub, so keep
 anything private out of the repo entirely.
 
+## Writing posts
+
+Posts are Markdown (`.md`) or MDX (`.mdx`). Use `.mdx` when a post embeds a
+notebook. The draft post `src/content/posts/writing-guide.mdx` shows every
+feature with its source; open it in `npm run dev`.
+
+- **Math:** `$...$` inline, and `$$` on their own lines around display math.
+  Rendered with KaTeX when the site is built.
+- **Code:** fenced code blocks with a language, such as ` ```python `. Options
+  after the language: `title="file.py"`, `{2-4}` to highlight lines,
+  `showLineNumbers`, `ins={3}` and `del={2}` for added and removed lines, and
+  `collapse={1-5}` to fold lines. Every block has a copy button.
+- **Diagrams:** a ` ```mermaid ` block becomes a diagram.
+- **Notebooks:** put the `.ipynb` file anywhere under `src/content/posts/` and
+  add `<Notebook src="path/from/posts/folder.ipynb" />` to an `.mdx` post. No
+  import line is needed. Save the notebook with its outputs, since outputs aren't
+  re-run. Add `hideCode` to show only text and outputs. Each notebook gets
+  Download, View on GitHub, and Open in Colab links; the last two work once the
+  notebook is pushed.
+- **Images:** put them next to the post and use a relative path,
+  `![Alt text](./images/figure.png)`.
+
+## Comments
+
+Comments use [giscus](https://giscus.app), which stores them in the repo's
+GitHub Discussions. Visitors sign in with GitHub to comment. They stay off until
+you set them up:
+
+1. In the repository, open **Settings → General → Features** and turn on
+   **Discussions**.
+2. Install the giscus app on the repository:
+   https://github.com/apps/giscus
+3. In the repo's **Discussions** tab, create a category named **Comments**. The
+   **Announcement** type is best, so only giscus and you can start threads.
+4. Go to https://giscus.app, enter `jaeinCha/jaeinCha.github.io`, choose the
+   **Comments** category, and scroll to "Enable giscus". Copy the values of
+   `data-repo-id` and `data-category-id`.
+5. Paste them into `GISCUS` in `src/data/site.ts`, then commit and push.
+
+Comments appear at the bottom of posts and book reviews, and follow the site's
+light/dark theme.
+
 ## Adding a topic, type, or series
 
-- **Topic:** add a line under a heading in `src/data/taxonomy.yaml`, such as
-  `slam: SLAM` under `Core robotics`. Keys are lowercase words joined by
-  hyphens. The topic shows up in the menu and filter buttons once a post uses it.
+- **Featured topic:** add a line under a heading in `src/data/taxonomy.yaml`,
+  such as `slam: SLAM` under `Core robotics`. Keys are lowercase words joined by
+  hyphens. Featured topics appear in the sidebar menu and the filter buttons
+  once a post uses them.
+- **Other topic:** add it under `more-topics:` at the bottom of
+  `taxonomy.yaml`. It works like any topic on posts and books and is listed in
+  the Index, but stays out of the sidebar and filter buttons. Move a line
+  between the two sections to feature it or not.
 - **Topic group:** add a new heading in `taxonomy.yaml` with topics under it.
 - **Series:** add an entry to `src/data/series.yaml`. It appears in the Series
   menu right away.
@@ -119,9 +168,15 @@ such as **Work**.
 
 ## Index page
 
-`/keywords/` lists every type, topic, and series alphabetically with post and
-book counts, like the index at the back of a book. It updates on its own as you
-add posts and topics.
+`/keywords/` lists every topic used by a post or book, featured or not, under
+its first letter like the index at the back of a book. Each entry links to its
+posts and books. It updates on its own as you add posts and topics.
+
+## Projects page
+
+Projects show as cards by default, with a button to switch to a list. The site
+remembers each visitor's choice. Add `thumbnail: ./images/thumb.png` to a
+project post to replace the generated card image.
 
 ## Build checks
 

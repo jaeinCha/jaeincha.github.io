@@ -5,7 +5,8 @@ interface Props {
   headings: MarkdownHeading[];
 }
 
-const headings = Astro.props.headings.filter((h) => h.depth === 2 || h.depth === 3);
+// Leave out the footnotes heading that Markdown adds automatically.
+const headings = Astro.props.headings.filter((h) => (h.depth === 2 || h.depth === 3) && h.slug !== 'footnote-label');
 ---
 
 {headings.length > 1 && (

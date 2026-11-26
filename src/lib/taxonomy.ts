@@ -21,6 +21,7 @@ function checkKey(file: string, key: string) {
 interface TaxonomyFile {
   types: Record<string, string>;
   topics: Record<string, string | Record<string, string>>;
+  'more-topics'?: Record<string, string> | null;
 }
 
 const tax = parse(taxonomyRaw) as TaxonomyFile;
@@ -55,6 +56,16 @@ for (const [name, value] of Object.entries(tax.topics)) {
   }
 }
 if (!TOPICS.journal) fail('taxonomy.yaml', 'the "journal" topic is required.');
+
+/** Topics shown in the sidebar and filter buttons. */
+export const FEATURED_TOPICS = new Set(Object.keys(TOPICS));
+
+for (const [key, label] of Object.entries(tax['more-topics'] ?? {})) {
+  checkKey('taxonomy.yaml', key);
+  if (typeof label !== 'string') fail('taxonomy.yaml', `"${key}" under more-topics needs a label, like "${key}: Label".`);
+  if (TOPICS[key]) fail('taxonomy.yaml', `topic "${key}" is listed twice.`);
+  TOPICS[key] = label;
+}
 
 export const TYPE_KEYS = Object.keys(TYPES) as [string, ...string[]];
 export const TOPIC_KEYS = Object.keys(TOPICS) as [string, ...string[]];
