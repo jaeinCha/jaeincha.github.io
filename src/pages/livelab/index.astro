@@ -1,0 +1,73 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import { AREAS, DEMOS } from '../../lib/livelab';
+import { DEMO_COMPONENTS } from '../../livelab/demos';
+import { ALGORITHMS } from '../../data/site';
+import { SERIES } from '../../lib/taxonomy';
+import { githubUrl } from '../../lib/links';
+import { getPosts, postUrl } from '../../lib/posts';
+
+const posts = await getPosts();
+const postFor = (key: string) => posts.find((p) => p.data.livelab === key);
+
+for (const d of DEMOS) {
+  if (d.status === 'live' && !DEMO_COMPONENTS[d.key]) {
+    throw new Error(`LiveLab "${d.key}" is marked live but has no component in src/livelab/demos.ts.`);
+  }
+}
+
+const areas = AREAS.map((a) => ({ ...a, demos: DEMOS.filter((d) => d.area === a.key) })).filter((a) => a.demos.length);
+const liveCount = DEMOS.filter((d) => d.status === 'live').length;
+---
+
+<BaseLayout
+  title="LiveLab"
+  description="Robotics algorithms implemented from scratch in Python and C++, each with a write-up and an interactive demo."
+  wide
+>
+  <header class="page-header">
+    <h1>LiveLab</h1>
+    <p class="lede">
+      Robotics algorithms implemented from scratch in Python and C++, each with a write-up and a demo you can
+      interact with.
+    </p>
+    <p class="livelab-meta">
+      <span>{liveCount} of {DEMOS.length} available</span>
+      <a href={`https://github.com/${ALGORITHMS.repo}`}>All code on GitHub</a>
+    </p>
+  </header>
+
+  {areas.map((area) => (
+    <section class="livelab-area" aria-labelledby={`area-${area.key}`}>
+      <div class="section-head">
+        <div>
+          <h2 id={`area-${area.key}`} class="section-title">{area.title}</h2>
+          {area.description && <p class="livelab-area-desc">{area.description}</p>}
+        </div>
+        {area.series && SERIES[area.series] && <a class="section-more" href={`/series/${area.series}/`}>Series</a>}
+      </div>
+      <ul class="livelab-grid">
+        {area.demos.map((d) => {
+          const post = postFor(d.key);
+          return (
+            <li class:list={['livelab-card', { 'is-planned': d.status === 'planned' }]}>
+              <h3 class="livelab-card-title">
+                {d.status === 'live' ? <a href={`/livelab/${d.key}/`}>{d.title}</a> : d.title}
+              </h3>
+              <p class="livelab-card-summary">{d.summary}</p>
+              {d.status === 'live' ? (
+                <p class="livelab-card-links">
+                  <a href={`/livelab/${d.key}/`}>Try the demo</a>
+                  {post && <a href={postUrl(post)}>Read the post</a>}
+                  {post?.data.github && <a href={githubUrl(post.data.github)}>Source</a>}
+                </p>
+              ) : (
+                <p class="livelab-card-planned">Planned</p>
+              )}
+            </li>
+          );
+        })}
+      </ul>
+    </section>
+  ))}
+</BaseLayout>

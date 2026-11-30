@@ -11,3 +11,9 @@ rob501:
   title: "ROB 501: Math for Robotics"
   description: Notes and implementations from ROB 501 at the University of Michigan, Fall 2026.
   status: active
+
+livelab-planning:
+  title: "LiveLab: Planning"
+  description: Graph search and sampling-based planners, implemented from scratch in Python and C++ with live demos.
+  status: active
+  repo: jaeinCha/robotics-algorithms

@@ -63,6 +63,16 @@ export const SOCIAL: ExternalLink[] = [
 ];
 
 /**
+ * The robotics-algorithms repo, added to this repo as a git submodule in the
+ * `dir` folder. Posts show code straight from it with <CodeTabs>.
+ */
+export const ALGORITHMS = {
+  repo: 'jaeinCha/robotics-algorithms',
+  branch: 'main',
+  dir: 'algorithms',
+};
+
+/**
  * Comments, powered by giscus (GitHub Discussions). Comments stay off until
  * repoId and categoryId are filled in. See "Comments" in the README for setup.
  */

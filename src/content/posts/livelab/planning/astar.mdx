@@ -1,0 +1,123 @@
+---
+title: "A* Search"
+date: 2026-11-29
+summary: "Lowest-cost paths on a grid, guided by a heuristic. Implemented in Python and C++, with a live demo."
+type: implementation
+topics: [motion-planning, navigation]
+series: livelab-planning
+seriesPart: 3
+livelab: astar
+github: jaeinCha/robotics-algorithms/planning/astar
+references:
+  - title: "A Formal Basis for the Heuristic Determination of Minimum Cost Paths"
+    authors: [Peter E. Hart, Nils J. Nilsson, Bertram Raphael]
+    venue: IEEE Transactions on Systems Science and Cybernetics, 4(2)
+    year: 1968
+    pages: 100–107
+    doi: 10.1109/TSSC.1968.300136
+    note: The original A* paper.
+  - book: sample-planning-algorithms
+    chapter: Section 2.2
+# Remove this line once the algorithms submodule is set up (see the README).
+draft: true
+---
+
+{/*
+  SAMPLE POST. This shows the format for LiveLab posts: a live demo, the idea,
+  the math, the code from the robotics-algorithms repo, and references. The
+  explanation below is a starting point; rewrite it in your own words.
+*/}
+
+A* finds the lowest-cost path between two cells on a grid. It explores the
+same way Dijkstra's algorithm does, but uses a guess of the remaining distance
+to explore toward the goal first.
+
+<LiveDemo name="astar" />
+
+## The idea
+
+Every cell $n$ the search reaches gets a score
+
+$$
+f(n) = g(n) + h(n),
+$$
+
+where $g(n)$ is the cost of the best path found so far from the start to $n$,
+and $h(n)$ is the heuristic: an estimate of the cost from $n$ to the goal. A*
+keeps the cells it has reached but not yet explored in a priority queue, the
+**open set**, and always expands the one with the smallest $f$.
+
+With $h(n) = 0$, the search ignores the goal's direction and becomes Dijkstra's
+algorithm. Try **Heuristic: None** in the demo and compare how many cells each
+one expands.
+
+{/* Your notes: what clicked for you, where you got stuck. */}
+
+## When the path is optimal
+
+A heuristic is **admissible** if it never overestimates the true remaining cost
+$h^*(n)$:
+
+$$
+h(n) \le h^*(n) \quad \text{for every } n.
+$$
+
+With an admissible heuristic, the first time A* takes the goal off the open
+set, its path is a shortest one.[^admissible] The right heuristic depends on
+how the robot can move:
+
+| Moves | Step costs | Admissible heuristic |
+|---|---|---|
+| 4 directions | 1 | Manhattan: $\lvert \Delta r \rvert + \lvert \Delta c \rvert$ |
+| 8 directions | 1 and $\sqrt{2}$ | Octile: $\max(\Delta) + (\sqrt{2} - 1)\min(\Delta)$ |
+
+Manhattan distance is *not* admissible with 8-direction moves, because it
+counts a diagonal step as 2 instead of $\sqrt{2}$. The demo warns you when you
+pick that combination.
+
+## Weighted A*
+
+Multiplying the heuristic by a weight $w > 1$,
+
+$$
+f(n) = g(n) + w \, h(n),
+$$
+
+makes the search greedier: it expands fewer cells, and the path it returns
+costs at most $w$ times the optimal cost. Drag the **Weight** slider to see the
+trade-off.
+
+## Implementation
+
+The core loop, in both languages. The full files also include the heuristics,
+neighbor generation, and path reconstruction.
+
+<CodeTabs
+  python="planning/astar/python/astar.py"
+  cpp="planning/astar/cpp/astar.hpp"
+  region="core"
+/>
+
+A few details matter here:
+
+- **Lazy deletion.** When a cell's cost improves, it's pushed again instead of
+  updated in place. Old entries are skipped when popped, if the cell is
+  already closed.
+- **Tie-breaking.** Equal $f$ values are broken by insertion order. Python,
+  C++, and the demo all do the same thing, so they expand the same cells in the
+  same order.
+- **No corner cutting.** A diagonal move needs both of its orthogonal
+  neighbors to be free, so paths don't squeeze between two walls.
+
+## Testing
+
+The Python, C++, and demo versions are all checked against the same test cases
+in the repo's `cases/` folder. The tests check that:
+
+1. every admissible heuristic finds the optimal cost,
+2. paths use only legal moves and add up to their reported cost,
+3. the heuristic never expands more cells than Dijkstra, and
+4. weighted A* stays within its bound.
+
+[^admissible]: This assumes the step costs are positive. The proof is in the
+    original paper, listed under References.

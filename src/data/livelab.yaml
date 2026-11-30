@@ -1,0 +1,100 @@
+# LiveLab: algorithms implemented from scratch, each with a post, code in the
+# robotics-algorithms repo, and an interactive demo.
+#
+# areas:  sections of the LiveLab page, in this order. `series` is the series
+#         key in series.yaml that collects the area's posts (add it to
+#         series.yaml when the area's first post is written).
+# demos:  one entry per algorithm, in display order within its area.
+#   status: live    has a demo component (registered in src/livelab/demos.ts)
+#           planned shown on the LiveLab page as coming later
+#   A post links to its entry with `livelab: <key>` in its front matter.
+
+areas:
+  data-structures:
+    title: Data structures
+    description: The building blocks the algorithms below rely on.
+  planning:
+    title: Planning
+    description: Finding paths through grids, graphs, and continuous space.
+    series: livelab-planning
+  estimation:
+    title: Estimation
+    description: Tracking a robot's state from noisy measurements.
+  control:
+    title: Control
+    description: Driving a system to where you want it.
+
+demos:
+  binary-heap:
+    title: Binary heap
+    area: data-structures
+    status: planned
+    summary: The priority queue behind Dijkstra and A*.
+  occupancy-grid:
+    title: Occupancy grid
+    area: data-structures
+    status: planned
+    summary: A map of free and blocked cells.
+  graph:
+    title: Graph
+    area: data-structures
+    status: planned
+    summary: Adjacency lists and matrices.
+  kd-tree:
+    title: KD-tree
+    area: data-structures
+    status: planned
+    summary: Fast nearest-neighbor lookups, used by RRT.
+
+  bfs-dfs:
+    title: BFS and DFS
+    area: planning
+    status: planned
+    summary: Uninformed search on a grid.
+  dijkstra:
+    title: Dijkstra's algorithm
+    area: planning
+    status: planned
+    summary: Lowest-cost paths with no heuristic.
+  astar:
+    title: A* search
+    area: planning
+    status: live
+    summary: Lowest-cost paths on a grid, guided by a heuristic.
+  rrt:
+    title: RRT
+    area: planning
+    status: planned
+    summary: Rapidly-exploring random trees in continuous space.
+  rrt-star:
+    title: RRT*
+    area: planning
+    status: planned
+    summary: RRT that keeps improving its path.
+
+  kalman-filter:
+    title: Kalman filter
+    area: estimation
+    status: planned
+    summary: Optimal estimation for linear Gaussian systems.
+  ekf:
+    title: Extended Kalman filter
+    area: estimation
+    status: planned
+    summary: The Kalman filter, linearized for nonlinear systems.
+  particle-filter:
+    title: Particle filter
+    area: estimation
+    status: planned
+    summary: Estimation with samples, for any distribution.
+
+  pid:
+    title: PID control
+    area: control
+    status: planned
+    summary: Proportional, integral, and derivative feedback.
+  lqr:
+    title: LQR
+    area: control
+    status: planned
+    summary: Optimal state feedback for linear systems.

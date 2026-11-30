@@ -2,6 +2,7 @@ import { defineCollection, reference } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { TYPE_KEYS, TOPIC_KEYS, SERIES_KEYS } from './lib/taxonomy';
+import { DEMO_KEYS } from './lib/livelab';
 
 const allowed = (keys: readonly string[]) => `Allowed values: ${keys.join(', ')}`;
 const topic = z.enum(TOPIC_KEYS, {
@@ -10,6 +11,43 @@ const topic = z.enum(TOPIC_KEYS, {
 const seriesKey = z.string().refine((k) => SERIES_KEYS.includes(k), {
   message: `Unknown series. Add it to src/data/series.yaml first. ${allowed(SERIES_KEYS)}`,
 });
+
+const livelabKey = z.string().refine((k) => DEMO_KEYS.includes(k), {
+  message: `Unknown LiveLab entry. Add it to src/data/livelab.yaml first. ${allowed(DEMO_KEYS)}`,
+});
+
+// Where in a source a citation points to. Numbers are allowed for convenience.
+const locator = {
+  chapter: z.union([z.string(), z.number()]).transform(String).optional(),
+  pages: z.union([z.string(), z.number()]).transform(String).optional(),
+  note: z.string().optional(),
+};
+
+/**
+ * A source cited by a post: either a book on the bookshelf, by its file name,
+ * or any other source (paper, article, course, website) written out in full.
+ */
+const citation = z.union(
+  [
+    z.object({ book: reference('books'), ...locator }).strict(),
+    z
+      .object({
+        title: z.string(),
+        authors: z.array(z.string()).min(1),
+        year: z.number().int().optional(),
+        /** Journal, conference, publisher, course, or site. */
+        venue: z.string().optional(),
+        url: z.url().optional(),
+        doi: z.string().optional(),
+        ...locator,
+      })
+      .strict(),
+  ],
+  {
+    error:
+      'Each reference needs either "book: <book-file-name>" or "title" and "authors". Optional: chapter, pages, note, and for non-books year, venue, url, doi.',
+  },
+);
 
 const posts = defineCollection({
   loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/posts' }),
@@ -27,10 +65,18 @@ const posts = defineCollection({
         series: seriesKey.optional(),
         seriesPart: z.number().int().positive().optional(),
 
+        /** "owner/repo", or "owner/repo/path/to/folder" for a folder inside a repo. */
         github: z
           .string()
-          .regex(/^[\w.-]+\/[\w.-]+$/, 'Write the repo as "owner/repo", e.g. "jaeinCha/my-project".')
+          .regex(
+            /^[\w.-]+\/[\w.-]+(\/[\w.-]+)*$/,
+            'Write the repo as "owner/repo" or "owner/repo/path", e.g. "jaeinCha/robotics-algorithms/planning/astar".',
+          )
           .optional(),
+        /** The post's LiveLab entry, by its key in src/data/livelab.yaml. */
+        livelab: livelabKey.optional(),
+        /** Sources cited by the post, listed under References at the end. */
+        references: z.array(citation).default([]),
         demo: z.url().optional(),
         paper: z.url().optional(),
         /** A book on the bookshelf this post is about, by its file name. */

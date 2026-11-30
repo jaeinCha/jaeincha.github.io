@@ -1,6 +1,7 @@
 ---
 /** Projects with year and Article / Demo / Source links. */
 import { postUrl, type Post } from '../lib/posts';
+import { githubUrl } from '../lib/links';
 import { SERIES } from '../lib/taxonomy';
 
 interface Props {
@@ -29,7 +30,7 @@ const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' } as co
         <p class="project-links">
           <a href={postUrl(p)}>Article</a>
           {p.data.demo && <a href={p.data.demo}>Demo</a>}
-          {p.data.github && <a href={`https://github.com/${p.data.github}`}>Source</a>}
+          {p.data.github && <a href={githubUrl(p.data.github)}>Source</a>}
         </p>
       </div>
     </li>

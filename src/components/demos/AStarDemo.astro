@@ -1,0 +1,456 @@
+---
+/**
+ * Interactive A* demo. Draw walls, drag the start and goal, and watch the
+ * search expand. Example maps come from the shared test cases in the
+ * algorithms submodule, when it's checked out.
+ */
+const caseFiles = import.meta.glob('/algorithms/planning/astar/cases/*.txt', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+const presets = Object.entries(caseFiles)
+  .map(([path, text]) => ({ name: path.split('/').pop()!.replace(/\.txt$/, ''), text }))
+  .sort((a, b) => a.name.localeCompare(b.name));
+---
+
+<div class="lab" data-astar-demo data-presets={JSON.stringify(presets)} data-pagefind-ignore>
+  <div class="lab-toolbar">
+    <div class="lab-group" role="group" aria-label="Search">
+      <button type="button" class="lab-button lab-primary" data-action="run">Run</button>
+      <button type="button" class="lab-button" data-action="step">Step</button>
+      <button type="button" class="lab-button" data-action="reset">Reset</button>
+      <label class="lab-field lab-speed">
+        <span>Speed</span>
+        <input type="range" min="1" max="10" value="5" data-control="speed" />
+      </label>
+    </div>
+    <div class="lab-group" role="group" aria-label="Search settings">
+      <label class="lab-field">
+        <span>Moves</span>
+        <select data-control="connectivity">
+          <option value="4">4 directions</option>
+          <option value="8">8 directions</option>
+        </select>
+      </label>
+      <label class="lab-field">
+        <span>Heuristic</span>
+        <select data-control="heuristic">
+          <option value="auto">Default (best for the moves)</option>
+          <option value="manhattan">Manhattan</option>
+          <option value="euclidean">Euclidean</option>
+          <option value="octile">Octile</option>
+          <option value="zero">None (Dijkstra)</option>
+        </select>
+      </label>
+      <label class="lab-field">
+        <span>Weight <output data-weight-value>1.0</output></span>
+        <input type="range" min="1" max="5" step="0.5" value="1" data-control="weight" />
+      </label>
+    </div>
+    <div class="lab-group" role="group" aria-label="Map">
+      <label class="lab-field">
+        <span>Map</span>
+        <select data-control="preset">
+          <option value="">Default map</option>
+        </select>
+      </label>
+      <button type="button" class="lab-button" data-action="random">Random walls</button>
+      <button type="button" class="lab-button" data-action="clear">Clear walls</button>
+    </div>
+  </div>
+
+  <div class="lab-stage">
+    <canvas class="lab-canvas" role="img" aria-label="Grid map for the A* search"></canvas>
+  </div>
+
+  <div class="lab-readout">
+    <p class="lab-status" aria-live="polite" data-status></p>
+    <p class="lab-hover" data-hover></p>
+  </div>
+  <p class="lab-warning" data-warning hidden></p>
+
+  <ul class="lab-legend" aria-label="Legend">
+    <li><span class="lab-swatch" data-swatch="open"></span>Open set (frontier)</li>
+    <li><span class="lab-swatch" data-swatch="closed"></span>Expanded</li>
+    <li><span class="lab-swatch" data-swatch="path"></span>Path</li>
+    <li><span class="lab-swatch" data-swatch="wall"></span>Wall</li>
+  </ul>
+  <p class="lab-hint">Click or drag on the grid to draw or erase walls. Drag S or G to move them.</p>
+</div>
+
+<script>
+  import { astarSteps, heuristic, type HeuristicName, type SearchEvent } from '../../livelab/astar';
+  import { parseGridCase } from '../../livelab/gridcase';
+
+  type Phase = 'idle' | 'running' | 'paused' | 'done';
+
+  const DEFAULT_ROWS = 18;
+  const DEFAULT_COLS = 32;
+  const MAX_CELL = 40;
+  const EVENTS_PER_FRAME = [1, 2, 3, 5, 8, 13, 21, 40, 80, 400];
+
+  function defaultMap(rows: number, cols: number) {
+    const blocked = new Uint8Array(rows * cols);
+    // A wall with a gap at the top, and a pocket around the goal side,
+    // so the heuristic's pull toward the goal is easy to see.
+    const wallCol = Math.floor(cols / 2);
+    for (let r = 3; r < rows; r++) blocked[r * cols + wallCol] = 1;
+    for (let c = wallCol - 6; c <= wallCol; c++) blocked[(rows - 5) * cols + c] = 1;
+    const start = Math.floor(rows / 2) * cols + 4;
+    const goal = Math.floor(rows / 2) * cols + cols - 5;
+    return { rows, cols, blocked, start, goal };
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-astar-demo]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('canvas')!;
+    const ctx = canvas.getContext('2d')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-status]')!;
+    const hoverEl = root.querySelector<HTMLElement>('[data-hover]')!;
+    const warningEl = root.querySelector<HTMLElement>('[data-warning]')!;
+    const runBtn = root.querySelector<HTMLButtonElement>('[data-action="run"]')!;
+    const control = <T extends HTMLElement>(name: string) => root.querySelector<T>(`[data-control="${name}"]`)!;
+    const speedEl = control<HTMLInputElement>('speed');
+    const connEl = control<HTMLSelectElement>('connectivity');
+    const heurEl = control<HTMLSelectElement>('heuristic');
+    const weightEl = control<HTMLInputElement>('weight');
+    const presetEl = control<HTMLSelectElement>('preset');
+    const weightOut = root.querySelector<HTMLOutputElement>('[data-weight-value]')!;
+
+    const presets = (JSON.parse(root.dataset.presets ?? '[]') as { name: string; text: string }[]).map((p) =>
+      parseGridCase(p.name, p.text),
+    );
+    for (const p of presets) {
+      const opt = document.createElement('option');
+      opt.value = p.name;
+      opt.textContent = p.description || p.name;
+      presetEl.append(opt);
+    }
+
+    // ----- State -----
+    // A smaller default map on narrow screens keeps cells big enough to tap.
+    const narrow = () => root.querySelector<HTMLElement>('.lab-stage')!.clientWidth < 520;
+    const freshMap = () => (narrow() ? defaultMap(14, 16) : defaultMap(DEFAULT_ROWS, DEFAULT_COLS));
+    let map = freshMap();
+    let phase: Phase = 'idle';
+    let search: Generator<SearchEvent> | null = null;
+    let cellState = new Uint8Array(map.rows * map.cols); // 0 none, 1 open, 2 closed
+    let gScore = new Float64Array(map.rows * map.cols).fill(Infinity);
+    let path: number[] = [];
+    let result: { cost: number; expanded: number } | null = null;
+    let expanded = 0;
+    let frame = 0;
+    let cellSize = 20;
+
+    const settings = () => {
+      const connectivity = Number(connEl.value) as 4 | 8;
+      const choice = heurEl.value as HeuristicName | 'auto';
+      const heuristicName: HeuristicName = choice === 'auto' ? (connectivity === 4 ? 'manhattan' : 'octile') : choice;
+      return { connectivity, heuristic: heuristicName, weight: Number(weightEl.value) };
+    };
+
+    // ----- Drawing -----
+    // Canvas can't read CSS custom properties such as light-dark(...), so each
+    // color is resolved through a hidden element's computed color.
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    root.append(probe);
+    const resolve = (name: string) => {
+      probe.style.color = `var(${name})`;
+      return getComputedStyle(probe).color;
+    };
+    const colors = () => ({
+      free: resolve('--lab-free'),
+      grid: resolve('--lab-grid'),
+      wall: resolve('--lab-wall'),
+      open: resolve('--lab-open'),
+      closed: resolve('--lab-closed'),
+      path: resolve('--lab-path'),
+      marker: resolve('--lab-marker'),
+      markerText: resolve('--lab-marker-text'),
+    });
+
+    function resize() {
+      const width = root.querySelector<HTMLElement>('.lab-stage')!.clientWidth;
+      cellSize = Math.max(6, Math.min(MAX_CELL, Math.floor(width / map.cols)));
+      const dpr = window.devicePixelRatio || 1;
+      canvas.style.width = `${cellSize * map.cols}px`;
+      canvas.style.height = `${cellSize * map.rows}px`;
+      canvas.width = Math.round(cellSize * map.cols * dpr);
+      canvas.height = Math.round(cellSize * map.rows * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function draw() {
+      const c = colors();
+      const { rows, cols, blocked } = map;
+      const s = cellSize;
+      ctx.fillStyle = c.grid;
+      ctx.fillRect(0, 0, cols * s, rows * s);
+      for (let i = 0; i < rows * cols; i++) {
+        const x = (i % cols) * s;
+        const y = Math.floor(i / cols) * s;
+        ctx.fillStyle = blocked[i] ? c.wall : cellState[i] === 2 ? c.closed : cellState[i] === 1 ? c.open : c.free;
+        ctx.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+      }
+      if (path.length > 1) {
+        ctx.strokeStyle = c.path;
+        ctx.lineWidth = Math.max(2, s / 5);
+        ctx.lineCap = 'round';
+        ctx.lineJoin = 'round';
+        ctx.beginPath();
+        path.forEach((i, k) => {
+          const x = (i % cols) * s + s / 2;
+          const y = Math.floor(i / cols) * s + s / 2;
+          if (k === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+      }
+      for (const [cell, label] of [
+        [map.start, 'S'],
+        [map.goal, 'G'],
+      ] as const) {
+        const x = (cell % cols) * s;
+        const y = Math.floor(cell / cols) * s;
+        ctx.fillStyle = c.marker;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, s - 4, s - 4, Math.min(6, s / 4));
+        ctx.fill();
+        if (s >= 12) {
+          ctx.fillStyle = c.markerText;
+          ctx.font = `600 ${Math.round(s * 0.55)}px system-ui, sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, x + s / 2, y + s / 2 + 1);
+        }
+      }
+    }
+
+    // ----- Readout -----
+    function updateStatus() {
+      const { connectivity, heuristic: h, weight } = settings();
+      if (phase === 'done' && result) {
+        statusEl.textContent = Number.isFinite(result.cost)
+          ? `Path found. Cost ${result.cost.toFixed(2)}, ${result.expanded} cells expanded.`
+          : `No path. ${result.expanded} cells expanded before the open set ran out.`;
+      } else if (phase === 'idle') {
+        statusEl.textContent = 'Press Run to start the search, or Step to go one expansion at a time.';
+      } else {
+        statusEl.textContent = `${phase === 'paused' ? 'Paused' : 'Searching'}. ${expanded} cells expanded so far.`;
+      }
+      const notes: string[] = [];
+      if (connectivity === 8 && h === 'manhattan') {
+        notes.push('Manhattan distance overestimates diagonal moves, so the path may not be the shortest.');
+      }
+      if (weight > 1) {
+        notes.push(`With weight ${weight}, the path costs at most ${weight} times the shortest, in exchange for fewer expansions.`);
+      }
+      warningEl.hidden = notes.length === 0;
+      warningEl.textContent = notes.join(' ');
+      runBtn.textContent = phase === 'running' ? 'Pause' : phase === 'paused' ? 'Resume' : 'Run';
+      canvas.setAttribute('aria-label', `Grid map, ${map.rows} by ${map.cols}. ${statusEl.textContent}`);
+    }
+
+    // ----- Search control -----
+    function clearSearch() {
+      cancelAnimationFrame(frame);
+      search = null;
+      phase = 'idle';
+      cellState = new Uint8Array(map.rows * map.cols);
+      gScore = new Float64Array(map.rows * map.cols).fill(Infinity);
+      path = [];
+      result = null;
+      expanded = 0;
+    }
+
+    function begin() {
+      clearSearch();
+      search = astarSteps(map, map.start, map.goal, settings());
+    }
+
+    function apply(event: SearchEvent) {
+      if (event.type === 'open') {
+        cellState[event.cell] = 1;
+        gScore[event.cell] = event.g;
+      } else if (event.type === 'close') {
+        cellState[event.cell] = 2;
+        expanded++;
+      } else {
+        path = event.path;
+        result = { cost: event.cost, expanded: event.expanded };
+        phase = 'done';
+        search = null;
+      }
+    }
+
+    /** Applies events until `count` expansions happened or the search ended. */
+    function advance(count: number) {
+      if (!search) return;
+      let closes = 0;
+      while (search && closes < count) {
+        const next = search.next();
+        if (next.done) break;
+        apply(next.value);
+        if (next.value.type === 'close') closes++;
+      }
+    }
+
+    function loop() {
+      advance(EVENTS_PER_FRAME[Number(speedEl.value) - 1]);
+      draw();
+      updateStatus();
+      if (phase === 'running') frame = requestAnimationFrame(loop);
+    }
+
+    function runToEnd() {
+      begin();
+      advance(Infinity);
+      draw();
+      updateStatus();
+    }
+
+    runBtn.addEventListener('click', () => {
+      if (phase === 'running') {
+        phase = 'paused';
+        cancelAnimationFrame(frame);
+        updateStatus();
+        return;
+      }
+      if (phase === 'idle' || phase === 'done') begin();
+      phase = 'running';
+      loop();
+    });
+
+    root.querySelector('[data-action="step"]')!.addEventListener('click', () => {
+      if (phase === 'idle' || phase === 'done') begin();
+      cancelAnimationFrame(frame);
+      phase = 'paused';
+      advance(1);
+      draw();
+      updateStatus();
+    });
+
+    root.querySelector('[data-action="reset"]')!.addEventListener('click', () => {
+      clearSearch();
+      draw();
+      updateStatus();
+    });
+
+    // Changing a setting after a finished search reruns it right away, so the
+    // effect of the change is visible immediately.
+    const onSettingChange = () => {
+      weightOut.textContent = Number(weightEl.value).toFixed(1);
+      if (phase === 'done') runToEnd();
+      else {
+        clearSearch();
+        draw();
+        updateStatus();
+      }
+    };
+    [connEl, heurEl, weightEl].forEach((el) => el.addEventListener('input', onSettingChange));
+
+    // ----- Map editing -----
+    function loadMap(next: typeof map) {
+      map = next;
+      clearSearch();
+      resize();
+      updateStatus();
+    }
+
+    presetEl.addEventListener('change', () => {
+      const preset = presets.find((p) => p.name === presetEl.value);
+      if (preset) {
+        connEl.value = String(preset.connectivity);
+        loadMap({ rows: preset.rows, cols: preset.cols, blocked: preset.blocked.slice(), start: preset.start, goal: preset.goal });
+      } else {
+        loadMap(freshMap());
+      }
+    });
+
+    root.querySelector('[data-action="clear"]')!.addEventListener('click', () => {
+      loadMap({ ...map, blocked: new Uint8Array(map.rows * map.cols) });
+    });
+
+    root.querySelector('[data-action="random"]')!.addEventListener('click', () => {
+      const blocked = new Uint8Array(map.rows * map.cols);
+      for (let i = 0; i < blocked.length; i++) blocked[i] = Math.random() < 0.28 ? 1 : 0;
+      blocked[map.start] = 0;
+      blocked[map.goal] = 0;
+      loadMap({ ...map, blocked });
+    });
+
+    const cellAt = (e: PointerEvent) => {
+      const rect = canvas.getBoundingClientRect();
+      const c = Math.floor((e.clientX - rect.left) / cellSize);
+      const r = Math.floor((e.clientY - rect.top) / cellSize);
+      return r >= 0 && r < map.rows && c >= 0 && c < map.cols ? r * map.cols + c : -1;
+    };
+
+    let drag: 'start' | 'goal' | 'paint' | 'erase' | null = null;
+
+    function edit(cell: number) {
+      if (cell < 0) return;
+      if (drag === 'start' || drag === 'goal') {
+        const other = drag === 'start' ? map.goal : map.start;
+        if (cell === other || map.blocked[cell]) return;
+        map[drag] = cell;
+      } else if (drag && cell !== map.start && cell !== map.goal) {
+        map.blocked[cell] = drag === 'paint' ? 1 : 0;
+      }
+      const wasDone = phase === 'done';
+      if (wasDone) runToEnd();
+      else {
+        clearSearch();
+        draw();
+        updateStatus();
+      }
+    }
+
+    canvas.addEventListener('pointerdown', (e) => {
+      const cell = cellAt(e);
+      if (cell < 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drag = cell === map.start ? 'start' : cell === map.goal ? 'goal' : map.blocked[cell] ? 'erase' : 'paint';
+      edit(cell);
+    });
+
+    canvas.addEventListener('pointermove', (e) => {
+      const cell = cellAt(e);
+      if (drag) {
+        edit(cell);
+        return;
+      }
+      if (cell < 0) {
+        hoverEl.textContent = '';
+        return;
+      }
+      const r = Math.floor(cell / map.cols);
+      const c = cell % map.cols;
+      const { heuristic: h, weight } = settings();
+      const hv = heuristic(h, map.cols, cell, map.goal);
+      const g = gScore[cell];
+      hoverEl.textContent = map.blocked[cell]
+        ? `Cell (${r}, ${c}): wall`
+        : Number.isFinite(g)
+          ? `Cell (${r}, ${c}): g = ${g.toFixed(2)}, h = ${hv.toFixed(2)}, f = ${(g + weight * hv).toFixed(2)}`
+          : `Cell (${r}, ${c}): h = ${hv.toFixed(2)}, not reached yet`;
+    });
+
+    const endDrag = () => (drag = null);
+    canvas.addEventListener('pointerup', endDrag);
+    canvas.addEventListener('pointercancel', endDrag);
+    canvas.addEventListener('pointerleave', () => {
+      if (!drag) hoverEl.textContent = '';
+    });
+
+    // ----- Setup -----
+    new ResizeObserver(resize).observe(root.querySelector('.lab-stage')!);
+    window.addEventListener('themechange', () => requestAnimationFrame(draw));
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+    resize();
+    updateStatus();
+  });
+</script>

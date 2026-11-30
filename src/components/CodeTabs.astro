@@ -1,0 +1,101 @@
+---
+/**
+ * Shows the same code in Python and C++ tabs, read straight from the
+ * robotics-algorithms submodule so posts never drift from the repo.
+ *
+ *   <CodeTabs
+ *     python="planning/astar/python/astar.py"
+ *     cpp="planning/astar/cpp/astar.hpp"
+ *     region="core"
+ *   />
+ *
+ * Paths are relative to the algorithms folder. `region` shows only the lines
+ * between "[region <name>]" and "[endregion]" comments. Choosing a language
+ * switches every CodeTabs on the page, and the choice is remembered.
+ * No import line is needed in .mdx posts.
+ */
+import { Code } from 'astro-expressive-code/components';
+import { ALGORITHMS } from '../data/site';
+import { algorithmsFileUrl } from '../lib/links';
+
+interface Props {
+  python?: string;
+  cpp?: string;
+  region?: string;
+}
+
+const { python, cpp, region } = Astro.props;
+
+const files = import.meta.glob('/algorithms/**/*.{py,hpp,cpp,h}', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+}) as Record<string, string>;
+
+function load(path: string) {
+  const text = files[`/${ALGORITHMS.dir}/${path}`];
+  if (text === undefined) {
+    throw new Error(
+      `CodeTabs: "${path}" not found in ${ALGORITHMS.dir}/. If the folder is empty, check out the submodule with: git submodule update --init`,
+    );
+  }
+  if (!region) return text.trimEnd();
+  const lines = text.split('\n');
+  const begin = lines.findIndex((l) => l.includes(`[region ${region}]`));
+  const end = lines.findIndex((l, i) => i > begin && l.includes('[endregion]'));
+  if (begin < 0 || end < 0) throw new Error(`CodeTabs: region "${region}" not found in ${path}.`);
+  const body = lines.slice(begin + 1, end);
+  const indent = Math.min(...body.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length));
+  return body.map((l) => l.slice(indent)).join('\n').trimEnd();
+}
+
+const tabs = [
+  python && { lang: 'python', label: 'Python', path: python },
+  cpp && { lang: 'cpp', label: 'C++', path: cpp },
+]
+  .filter(Boolean)
+  .map((t) => {
+    const tab = t as { lang: string; label: string; path: string };
+    return { ...tab, code: load(tab.path), file: tab.path.split('/').pop()! };
+  });
+if (!tabs.length) throw new Error('CodeTabs needs a python or cpp file.');
+---
+
+<div class="code-tabs" data-code-tabs>
+  <div class="code-tabs-bar" role="tablist" aria-label="Language">
+    {tabs.map((t, i) => (
+      <button type="button" role="tab" class="code-tab" data-lang={t.lang} aria-selected={i === 0 ? 'true' : 'false'}>
+        {t.label}
+      </button>
+    ))}
+  </div>
+  {tabs.map((t, i) => (
+    <div class="code-tabs-panel" role="tabpanel" data-lang={t.lang} hidden={i !== 0}>
+      <Code code={t.code} lang={t.lang} title={region ? `${t.file} (excerpt)` : t.file} />
+      <p class="code-tabs-source">
+        <a href={algorithmsFileUrl(`${t.path}`)}>View {t.file} on GitHub</a>
+      </p>
+    </div>
+  ))}
+</div>
+
+<script>
+  const KEY = 'code-lang';
+  function show(lang: string) {
+    document.querySelectorAll<HTMLElement>('[data-code-tabs]').forEach((box) => {
+      if (!box.querySelector(`.code-tab[data-lang="${lang}"]`)) return;
+      box.querySelectorAll<HTMLElement>('.code-tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.lang === lang)));
+      box.querySelectorAll<HTMLElement>('.code-tabs-panel').forEach((p) => (p.hidden = p.dataset.lang !== lang));
+    });
+  }
+  document.querySelectorAll<HTMLButtonElement>('.code-tab').forEach((b) =>
+    b.addEventListener('click', () => {
+      show(b.dataset.lang!);
+      try { localStorage.setItem(KEY, b.dataset.lang!); } catch {}
+    }),
+  );
+  try {
+    const saved = localStorage.getItem(KEY);
+    if (saved) show(saved);
+  } catch {}
+</script>

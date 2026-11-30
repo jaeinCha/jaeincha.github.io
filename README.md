@@ -11,6 +11,8 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 | **Series** | [`src/data/series.yaml`](src/data/series.yaml) |
 | Bio, timeline, social links, file locations | [`src/data/site.ts`](src/data/site.ts) |
 | **Labs, teams, schools** (About page) | [`src/data/affiliations.yaml`](src/data/affiliations.yaml) |
+| **LiveLab algorithms list** | [`src/data/livelab.yaml`](src/data/livelab.yaml) |
+| Your to-do list for the site | [`TODO.md`](TODO.md) |
 | Profile photo, site icon | `public/images/` |
 | Resume and CV PDFs | `public/docs/` |
 | Posts | `src/content/posts/` |
@@ -19,6 +21,8 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 | Styles | `src/styles/global.css` |
 | Code block settings | `ec.config.mjs` |
 | Formatting reference | `src/content/posts/writing-guide.mdx` (a draft, visible in `npm run dev`) |
+| LiveLab post example | `src/content/posts/livelab/planning/astar.mdx` |
+| Algorithm code (submodule) | `algorithms/` → [`jaeinCha/robotics-algorithms`](https://github.com/jaeinCha/robotics-algorithms) |
 
 ## Local preview
 
@@ -29,6 +33,15 @@ npm install        # once
 npm run dev        # http://localhost:4321, includes drafts
 npm run build      # the same build GitHub runs; fails on invalid posts
 npm run preview    # serves the build; use this to try search
+npm run test:livelab   # checks the LiveLab demos against the shared test cases
+```
+
+When cloning this repo fresh, include the algorithms submodule:
+
+```sh
+git clone --recurse-submodules https://github.com/jaeinCha/jaeinCha.github.io.git
+# or, in an existing clone:
+git submodule update --init
 ```
 
 Search is built from the finished site, so it only works after `npm run build`,
@@ -72,6 +85,107 @@ feature with its source; open it in `npm run dev`.
   notebook is pushed.
 - **Images:** put them next to the post and use a relative path,
   `![Alt text](./images/figure.png)`.
+
+## References
+
+List the sources a post draws on under `references:` in its front matter.
+They appear as a short **Sources** line under the post's tags, and in full
+under **References** at the end of the post.
+
+```yaml
+references:
+  # A book on your bookshelf, by its file name in src/content/books/.
+  - book: probabilistic-robotics
+    chapter: 3            # "3" shows as "Chapter 3"; or write "Section 3.2"
+    pages: 40–52          # optional
+  # Anything else: a paper, article, course, or website.
+  - title: "A Formal Basis for the Heuristic Determination of Minimum Cost Paths"
+    authors: [Peter E. Hart, Nils J. Nilsson, Bertram Raphael]
+    venue: IEEE Transactions on Systems Science and Cybernetics
+    year: 1968
+    doi: 10.1109/TSSC.1968.300136   # or url: https://...
+    note: The original A* paper.     # optional
+```
+
+Book references link to your book review page, and the book's page lists the
+posts that cite it under "Related writing". For inline citations in the text,
+use footnotes (`[^1]`).
+
+## LiveLab
+
+LiveLab (`/livelab/`) collects robotics algorithms implemented from scratch,
+each with three parts:
+
+- **Code** in the [`robotics-algorithms`](https://github.com/jaeinCha/robotics-algorithms)
+  repo, in Python and C++, tested against shared test cases. The repo is
+  included here as a git submodule in `algorithms/`.
+- **A post** with `type: implementation`, in a LiveLab series (for example
+  `livelab-planning`), with `livelab: <key>` in its front matter.
+- **An interactive demo**: a TypeScript version of the algorithm in
+  `src/livelab/`, tested against the same cases (`npm run test:livelab`), and
+  a demo component in `src/components/demos/`.
+
+`src/data/livelab.yaml` lists every algorithm, live or planned, and the
+LiveLab page is built from it. In an `.mdx` post, no import lines are needed:
+
+```mdx
+<LiveDemo name="astar" />
+
+<CodeTabs
+  python="planning/astar/python/astar.py"
+  cpp="planning/astar/cpp/astar.hpp"
+  region="core"
+/>
+```
+
+`CodeTabs` reads files straight from the submodule, so the post always matches
+the repo. `region` shows only the lines between `[region core]` and
+`[endregion]` comments in the code. The A* post
+(`src/content/posts/livelab/planning/astar.mdx`) is the example to copy.
+
+### Setting up the algorithms submodule (once)
+
+(1) Create an empty GitHub repo named `robotics-algorithms` (no README).
+(2) Push the `robotics-algorithms` folder to it:
+
+```sh
+cd path/to/robotics-algorithms
+git init -b main && git add . && git commit -m "Add A* in Python and C++ with shared tests"
+git remote add origin https://github.com/jaeinCha/robotics-algorithms.git
+git push -u origin main
+```
+
+(3) Add it to this repo as a submodule:
+
+```sh
+cd path/to/jaeinCha.github.io
+git submodule add https://github.com/jaeinCha/robotics-algorithms.git algorithms
+git commit -m "Add robotics-algorithms as a submodule"
+```
+
+(4) Publish the A* post by deleting its `draft: true` line.
+
+### Updating after changes to the algorithms repo
+
+The site pins the submodule to a specific commit. After pushing changes to
+`robotics-algorithms`, move the site to the new commit:
+
+```sh
+git submodule update --remote algorithms
+git add algorithms && git commit -m "Update algorithms" && git push
+```
+
+### Adding an algorithm
+
+(1) Add it to the algorithms repo (see that repo's README) and push.
+(2) Update the submodule here, as above.
+(3) Port it to TypeScript in `src/livelab/<name>.ts` with a test in
+`src/livelab/<name>.test.ts` that reads the shared cases.
+(4) Build the demo component in `src/components/demos/` and register it in
+`src/livelab/demos.ts`.
+(5) Set its entry to `status: live` in `src/data/livelab.yaml`.
+(6) Write the post, copying the A* post's front matter. If the area's series
+doesn't exist yet, add it to `series.yaml` and to the area in `livelab.yaml`.
 
 ## Comments
 
@@ -187,14 +301,18 @@ The build stops, naming the file and field, when:
 - `series` is set without `seriesPart`, or the reverse
 - two posts claim the same part of a series
 - `status` is set on a post that isn't a project
+- a post's `livelab` key isn't in `livelab.yaml`, a `live` entry has no demo
+  component, or a reference is malformed or names a book that doesn't exist
+- `<CodeTabs>` points to a file or region that isn't in the submodule
 - a rating isn't a multiple of 0.5 between 0 and 5
 - a book's `finished` date is before its `started` date
 - `taxonomy.yaml` or `series.yaml` has a malformed key or entry
 
 ## Deployment
 
-Every push to `main` runs `.github/workflows/deploy.yml`, which builds the site
-and publishes it to https://jaeincha.github.io. In the repository's
+Every push to `main` runs `.github/workflows/deploy.yml`, which checks out the
+algorithms submodule, runs the LiveLab tests, then builds the site and
+publishes it to https://jaeincha.github.io. In the repository's
 **Settings → Pages**, **Source** must be set to **GitHub Actions**.
 
 ## Design

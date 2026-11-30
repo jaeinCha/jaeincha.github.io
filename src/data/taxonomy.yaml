@@ -19,6 +19,7 @@ types:
   study-note: Study note
   paper-review: Paper review
   project: Project
+  implementation: Implementation
   journal: Journal
 
 # Topics under a heading are shown grouped under that heading.

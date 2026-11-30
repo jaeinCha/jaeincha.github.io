@@ -1,0 +1,30 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import LiveDemo from '../../components/LiveDemo.astro';
+import { DEMOS, AREAS } from '../../lib/livelab';
+import { githubUrl } from '../../lib/links';
+import { getPosts, postUrl } from '../../lib/posts';
+
+export function getStaticPaths() {
+  return DEMOS.filter((d) => d.status === 'live').map((d) => ({ params: { demo: d.key }, props: { demo: d } }));
+}
+
+const { demo } = Astro.props;
+const area = AREAS.find((a) => a.key === demo.area)!;
+const post = (await getPosts()).find((p) => p.data.livelab === demo.key);
+---
+
+<BaseLayout title={`${demo.title}: LiveLab`} description={demo.summary} wide>
+  <header class="page-header">
+    <p class="crumb"><a href="/livelab/">LiveLab</a> / {area.title}</p>
+    <h1>{demo.title}</h1>
+    <p class="lede">{demo.summary}</p>
+    {post && (
+      <ul class="post-links">
+        <li><a class="button" href={postUrl(post)}>Read the post</a></li>
+        {post.data.github && <li><a class="button" href={githubUrl(post.data.github)}>Source</a></li>}
+      </ul>
+    )}
+  </header>
+  <LiveDemo name={demo.key} bare />
+</BaseLayout>

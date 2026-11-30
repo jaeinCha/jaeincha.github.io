@@ -1,0 +1,33 @@
+---
+/**
+ * Embeds a LiveLab demo in a post: <LiveDemo name="astar" />
+ * No import line is needed in .mdx posts.
+ */
+import { DEMO_COMPONENTS } from '../livelab/demos';
+import { demoByKey } from '../lib/livelab';
+
+interface Props {
+  name: string;
+  /** Leave out the title bar, as on the demo's own page. */
+  bare?: boolean;
+}
+
+const { name, bare = false } = Astro.props;
+const info = demoByKey(name);
+const Demo = DEMO_COMPONENTS[name];
+if (!info || !Demo) {
+  throw new Error(`LiveDemo "${name}" not found. It needs an entry with status: live in src/data/livelab.yaml and a component in src/livelab/demos.ts.`);
+}
+---
+
+{bare ? (
+  <Demo />
+) : (
+  <figure class="livelab-embed">
+    <figcaption class="livelab-embed-bar">
+      <span class="livelab-embed-title">LiveLab: {info.title}</span>
+      <a href={`/livelab/${name}/`}>Open full screen</a>
+    </figcaption>
+    <Demo />
+  </figure>
+)}

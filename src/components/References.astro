@@ -1,0 +1,34 @@
+---
+/** The References list at the end of a post. */
+import { authorList, type Citation } from '../lib/references';
+
+interface Props {
+  citations: Citation[];
+}
+
+const { citations } = Astro.props;
+const where = (c: Citation) =>
+  // "3" becomes "Chapter 3"; text such as "Section 2.2" is shown as written.
+  [c.chapter && (/^\d/.test(c.chapter) ? `Chapter ${c.chapter}` : c.chapter), c.pages && `pp. ${c.pages}`]
+    .filter(Boolean)
+    .join(', ');
+---
+
+{citations.length > 0 && (
+  <section class="references" aria-labelledby="references-heading">
+    <h2 id="references-heading">References</h2>
+    <ol class="reference-list">
+      {citations.map((c) => (
+        <li id={c.id}>
+          <span class="ref-authors">{authorList(c.authors)}.</span>{' '}
+          {c.url ? <a class="ref-title" href={c.url}>{c.title}</a> : <span class="ref-title">{c.title}</span>}.{' '}
+          {c.venue && <span class="ref-venue">{c.venue}{c.year ? `, ${c.year}` : ''}.</span>}
+          {!c.venue && c.year && <span>{c.year}.</span>}{' '}
+          {where(c) && <span>{where(c)}.</span>}{' '}
+          {c.note && <span class="ref-note">{c.note}</span>}{' '}
+          {c.internal && <a class="ref-review" href={c.internal}>My notes on this book</a>}
+        </li>
+      ))}
+    </ol>
+  </section>
+)}
