@@ -1,3 +1,6 @@
 [submodule "algorithms"]
 	path = algorithms
 	url = https://github.com/jaeinCha/robotics-algorithms.git
+[submodule "learning"]
+	path = learning
+	url = https://github.com/jaeinCha/robot-learning.git
