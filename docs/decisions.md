@@ -144,3 +144,26 @@ Decided in November 2026, before phase 3.
   "at the end, in footer or like below tags"; both were built).
 - `chapter: 3` shows as "Chapter 3"; text such as "Section 2.2" shows as
   written.
+
+## Simulation and robot learning
+
+Decided late November 2026. Goal: show "practical experience training
+policies in a physics simulator such as Isaac Sim, Isaac Lab, MuJoCo, or
+PyBullet."
+
+- **One task, three simulators**: cart-pole swing-up in PyBullet, MuJoCo, and
+  Isaac Lab, with sim-to-sim transfer tests. Separate repo `robot-learning`
+  (heavy dependencies), submodule `learning/`.
+- **PPO from scratch in NumPy**, not PyTorch: PyTorch's download server isn't
+  reachable from Claude's workspace, so PyTorch code couldn't be tested there.
+  NumPy also makes the gradients explicit; they're checked by finite
+  differences. Isaac Lab will use PyTorch.
+- **In-browser MuJoCo demo built now** (official `@mujoco/mujoco` WASM
+  bindings), with the policy run in TypeScript from exported JSON weights
+  instead of ONNX Runtime (much smaller download for a tiny network).
+- **Training with pushes** was added early: the first policies were brittle (a
+  1 N push toppled them), which would have made the demo's push buttons
+  pointless. Push-trained policies recover from 1 N pushes; the demo push is
+  1 N.
+- **Isaac Lab** on the RTX 3080: Isaac Lab 3.0 with Newton, without Isaac Sim
+  (which wants 16 GB GPU memory and 32 GB RAM).

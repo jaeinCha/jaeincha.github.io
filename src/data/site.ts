@@ -73,6 +73,20 @@ export const ALGORITHMS = {
 };
 
 /**
+ * The robot-learning repo (PPO, simulators, trained policies), added as a git
+ * submodule in the `dir` folder. The cart-pole demo loads its model and
+ * policies from here.
+ */
+export const LEARNING = {
+  repo: 'jaeinCha/robot-learning',
+  branch: 'main',
+  dir: 'learning',
+};
+
+/** Code repos that <CodeTabs repo="..."> can read from. */
+export const CODE_REPOS = { algorithms: ALGORITHMS, learning: LEARNING } as const;
+
+/**
  * Comments, powered by giscus (GitHub Discussions). Comments stay off until
  * repoId and categoryId are filled in. See "Comments" in the README for setup.
  */

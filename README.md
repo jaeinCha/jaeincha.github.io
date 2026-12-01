@@ -23,6 +23,7 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 | Formatting reference | `src/content/posts/writing-guide.mdx` (a draft, visible in `npm run dev`) |
 | LiveLab post example | `src/content/posts/livelab/planning/astar.mdx` |
 | Algorithm code (submodule) | `algorithms/` → [`jaeinCha/robotics-algorithms`](https://github.com/jaeinCha/robotics-algorithms) |
+| Robot learning code and results (submodule) | `learning/` → [`jaeinCha/robot-learning`](https://github.com/jaeinCha/robot-learning) |
 
 ## Local preview
 
@@ -33,10 +34,10 @@ npm install        # once
 npm run dev        # http://localhost:4321, includes drafts
 npm run build      # the same build GitHub runs; fails on invalid posts
 npm run preview    # serves the build; use this to try search
-npm run test:livelab   # checks the LiveLab demos against the shared test cases
+npm run test:livelab   # checks the LiveLab demos against the Python/C++ code and results
 ```
 
-When cloning this repo fresh, include the algorithms submodule:
+When cloning this repo fresh, include the submodules:
 
 ```sh
 git clone --recurse-submodules https://github.com/jaeinCha/jaeinCha.github.io.git
@@ -139,19 +140,40 @@ LiveLab page is built from it. In an `.mdx` post, no import lines are needed:
 ```
 
 `CodeTabs` reads files straight from the submodule, so the post always matches
-the repo. `region` shows only the lines between `[region core]` and
+the repo. Add `repo="learning"` to read from the robot-learning repo instead. `region` shows only the lines between `[region core]` and
 `[endregion]` comments in the code. The A* post
 (`src/content/posts/livelab/planning/astar.mdx`) is the example to copy.
 
-### Setting up the algorithms submodule (once)
+### Robot learning
 
-(1) Create an empty GitHub repo named `robotics-algorithms` (no README).
-(2) Push the `robotics-algorithms` folder to it:
+The robot-learning repo trains control policies with PPO (written from
+scratch in NumPy) in MuJoCo and PyBullet, with Isaac Lab planned. The site
+reads its results straight from the `learning/` submodule:
+
+- `<LiveDemo name="ppo" />`: the cart-pole running in MuJoCo in the browser,
+  driven by the trained policies (`learning/results/*/seed0/policy.json`).
+  MuJoCo (about 11 MB) only downloads when a visitor presses Start.
+- `<TrainingCurve variants={['mujoco', 'pybullet']} />`: training curves.
+- `<TransferTable columns={['mujoco', 'pybullet']} />`: test results. Add
+  `metric="never_fell"` or `metric="upright_time"` for the pushed tests, and
+  `perSeed` for one row per seed.
+
+After retraining in the robot-learning repo (run `python scripts/evaluate.py`
+and `python scripts/export_assets.py` there too), push it and update the
+submodule here.
+
+### Setting up the submodules (once)
+
+Do this for `robotics-algorithms` (folder `algorithms`) and for
+`robot-learning` (folder `learning`).
+
+(1) Create an empty GitHub repo with the repo's name (no README).
+(2) Push the folder to it:
 
 ```sh
-cd path/to/robotics-algorithms
-git init -b main && git add . && git commit -m "Add A* in Python and C++ with shared tests"
-git remote add origin https://github.com/jaeinCha/robotics-algorithms.git
+cd path/to/robotics-algorithms        # or path/to/robot-learning
+git init -b main && git add . && git commit -m "Initial commit"
+git remote add origin https://github.com/jaeinCha/robotics-algorithms.git   # or robot-learning.git
 git push -u origin main
 ```
 
@@ -160,18 +182,20 @@ git push -u origin main
 ```sh
 cd path/to/jaeinCha.github.io
 git submodule add https://github.com/jaeinCha/robotics-algorithms.git algorithms
-git commit -m "Add robotics-algorithms as a submodule"
+git submodule add https://github.com/jaeinCha/robot-learning.git learning
+git commit -m "Add code repos as submodules"
 ```
 
-(4) Publish the A* post by deleting its `draft: true` line.
+(4) Publish the posts that depend on them by deleting their `draft: true`
+lines: the A* post, the PPO post, and "One Task, Three Simulators, Part 1".
 
 ### Updating after changes to the algorithms repo
 
-The site pins the submodule to a specific commit. After pushing changes to
-`robotics-algorithms`, move the site to the new commit:
+The site pins each submodule to a specific commit. After pushing changes to
+one of the repos, move the site to the new commit:
 
 ```sh
-git submodule update --remote algorithms
+git submodule update --remote algorithms     # or learning
 git add algorithms && git commit -m "Update algorithms" && git push
 ```
 

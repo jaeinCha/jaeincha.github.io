@@ -1,0 +1,156 @@
+---
+/**
+ * Training curves from robot-learning: episode return against environment
+ * steps, one line per seed, colored by simulator. Drawn as SVG at build
+ * time, with a hover readout and a table view.
+ *
+ *   <TrainingCurve variants={['mujoco', 'pybullet']} />
+ */
+interface Props {
+  variants: string[];
+  title?: string;
+}
+
+const { variants, title = 'Training progress' } = Astro.props;
+
+type Row = { env_steps: number; episode_return: number | null };
+const curves = import.meta.glob('/learning/results/*/seed*/curve.json', { import: 'default', eager: true }) as Record<
+  string,
+  { history: Row[]; meta: { max_return: number } }
+>;
+
+// Fixed series order and colors: color follows the simulator, never its rank.
+const SIM_COLOR: Record<string, number> = { mujoco: 1, pybullet: 2, isaaclab: 3 };
+const SIM_LABEL: Record<string, string> = { mujoco: 'MuJoCo', pybullet: 'PyBullet', isaaclab: 'Isaac Lab' };
+
+const lines = Object.entries(curves)
+  .map(([path, c]) => {
+    const [variant, seed] = path.split('/').slice(-3, -1);
+    const sim = variant.replace(/-pushes$/, '');
+    return { variant, sim, seed: Number(seed.replace('seed', '')), rows: c.history.filter((r) => r.episode_return !== null), max: c.meta.max_return };
+  })
+  .filter((l) => variants.includes(l.variant))
+  .sort((a, b) => variants.indexOf(a.variant) - variants.indexOf(b.variant) || a.seed - b.seed);
+
+const W = 640;
+const H = 300;
+const M = { top: 16, right: 16, bottom: 44, left: 52 };
+const dataMax = Math.max(...lines.flatMap((l) => l.rows.map((r) => r.env_steps)), 1);
+// Round the axis up to a multiple of 0.5M so the ticks fall on round numbers.
+const TICK = 500_000;
+const maxSteps = Math.ceil(dataMax / TICK) * TICK;
+const maxReturn = lines[0]?.max ?? 500;
+const x = (v: number) => M.left + (v / maxSteps) * (W - M.left - M.right);
+const y = (v: number) => H - M.bottom - (v / maxReturn) * (H - M.top - M.bottom);
+const path = (rows: Row[]) => rows.map((r, i) => `${i ? 'L' : 'M'}${x(r.env_steps).toFixed(1)},${y(r.episode_return!).toFixed(1)}`).join('');
+const xTicks = Array.from({ length: maxSteps / TICK + 1 }, (_, i) => i * TICK);
+const yTicks = [0, 100, 200, 300, 400, 500].filter((v) => v <= maxReturn);
+const fmtSteps = (v: number) => (v === 0 ? '0' : `${v / 1e6}M`);
+const label = (l: (typeof lines)[number]) => `${SIM_LABEL[l.sim] ?? l.sim}${l.variant.endsWith('-pushes') ? ' with pushes' : ''}, seed ${l.seed}`;
+const sims = [...new Set(lines.map((l) => l.sim))];
+const seeds = [...new Set(lines.map((l) => l.seed))];
+
+// Table: every 10th logged point of each line.
+const tableSteps = lines[0]?.rows.filter((_, i) => i % 15 === 0 || i === lines[0].rows.length - 1).map((r) => r.env_steps) ?? [];
+const valueAt = (rows: Row[], steps: number) => rows.find((r) => r.env_steps === steps)?.episode_return ?? null;
+const data = lines.map((l) => ({ label: label(l), color: SIM_COLOR[l.sim] ?? 1, points: l.rows.map((r) => [r.env_steps, r.episode_return]) }));
+---
+
+{lines.length > 0 && (
+  <figure class="chart" data-training-chart data-series={JSON.stringify(data)} data-max-steps={maxSteps} data-max-return={maxReturn}>
+    <figcaption class="chart-title">{title}</figcaption>
+    <ul class="chart-legend">
+      {sims.map((s) => (
+        <li><span class="chart-key" data-series={SIM_COLOR[s] ?? 1}></span>{SIM_LABEL[s] ?? s}</li>
+      ))}
+      {seeds.length > 1 && <li class="chart-legend-note">Solid line: seed 0. Dashed: seed {seeds.slice(1).join(', ')}.</li>}
+    </ul>
+    <div class="chart-plot">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={`${title}: episode return against environment steps`}>
+        {yTicks.map((v) => (
+          <g>
+            <line class="chart-grid" x1={M.left} x2={W - M.right} y1={y(v)} y2={y(v)} />
+            <text class="chart-tick" x={M.left - 8} y={y(v) + 4} text-anchor="end">{v}</text>
+          </g>
+        ))}
+        {xTicks.map((v) => (
+          <text class="chart-tick" x={x(v)} y={H - M.bottom + 18} text-anchor="middle">{fmtSteps(v)}</text>
+        ))}
+        <text class="chart-axis-label" x={(M.left + W - M.right) / 2} y={H - 6} text-anchor="middle">Environment steps</text>
+        <text class="chart-axis-label" transform={`translate(14 ${(M.top + H - M.bottom) / 2}) rotate(-90)`} text-anchor="middle">Episode return</text>
+        {lines.map((l) => (
+          <path class="chart-line" data-series={SIM_COLOR[l.sim] ?? 1} d={path(l.rows)} stroke-dasharray={l.seed > 0 ? '6 4' : undefined}>
+            <title>{label(l)}</title>
+          </path>
+        ))}
+        <line class="chart-crosshair" data-crosshair y1={M.top} y2={H - M.bottom} x1="0" x2="0" />
+        <rect class="chart-hit" data-hit x={M.left} y={M.top} width={W - M.left - M.right} height={H - M.top - M.bottom} />
+      </svg>
+      <div class="chart-tooltip" data-tooltip hidden></div>
+    </div>
+    <details class="chart-table">
+      <summary>Show as a table</summary>
+      <table>
+        <thead>
+          <tr><th scope="col">Steps</th>{lines.map((l) => <th scope="col">{label(l)}</th>)}</tr>
+        </thead>
+        <tbody>
+          {tableSteps.map((s) => (
+            <tr><th scope="row">{s.toLocaleString('en-US')}</th>{lines.map((l) => <td>{valueAt(l.rows, s)?.toFixed(0) ?? ''}</td>)}</tr>
+          ))}
+        </tbody>
+      </table>
+    </details>
+  </figure>
+)}
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-training-chart]').forEach((fig) => {
+    const series = JSON.parse(fig.dataset.series!) as { label: string; color: number; points: [number, number][] }[];
+    const maxSteps = Number(fig.dataset.maxSteps);
+    const svg = fig.querySelector('svg')!;
+    const hit = fig.querySelector<SVGRectElement>('[data-hit]')!;
+    const cross = fig.querySelector<SVGLineElement>('[data-crosshair]')!;
+    const tip = fig.querySelector<HTMLElement>('[data-tooltip]')!;
+    const left = Number(hit.getAttribute('x'));
+    const width = Number(hit.getAttribute('width'));
+
+    const hide = () => {
+      tip.hidden = true;
+      cross.style.opacity = '0';
+    };
+    hit.addEventListener('pointermove', (e) => {
+      const pt = svg.createSVGPoint();
+      pt.x = e.clientX;
+      pt.y = e.clientY;
+      const local = pt.matrixTransform(svg.getScreenCTM()!.inverse());
+      const steps = ((local.x - left) / width) * maxSteps;
+      const nearest = (pts: [number, number][]) => pts.reduce((a, b) => (Math.abs(b[0] - steps) < Math.abs(a[0] - steps) ? b : a));
+      const atX = nearest(series[0].points)[0];
+      const vx = left + (atX / maxSteps) * width;
+      cross.setAttribute('x1', String(vx));
+      cross.setAttribute('x2', String(vx));
+      cross.style.opacity = '1';
+      tip.replaceChildren();
+      const head = document.createElement('p');
+      head.className = 'chart-tooltip-head';
+      head.textContent = `${Math.round(atX).toLocaleString('en-US')} steps`;
+      tip.append(head);
+      for (const s of series) {
+        const row = document.createElement('p');
+        const key = document.createElement('span');
+        key.className = 'chart-key';
+        key.dataset.series = String(s.color);
+        row.append(key, `${s.label}: ${Math.round(nearest(s.points)[1])}`);
+        tip.append(row);
+      }
+      tip.hidden = false;
+      const box = fig.querySelector('.chart-plot')!.getBoundingClientRect();
+      const px = e.clientX - box.left;
+      tip.style.left = `${Math.min(px + 14, box.width - tip.offsetWidth - 4)}px`;
+      tip.style.top = `${Math.max(0, e.clientY - box.top - tip.offsetHeight - 12)}px`;
+    });
+    hit.addEventListener('pointerleave', hide);
+    hide();
+  });
+</script>

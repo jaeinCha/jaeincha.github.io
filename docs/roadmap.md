@@ -17,7 +17,18 @@ is the technical view.
   cases, CI), A* sample post (draft until the submodule is set up),
   `references:` on posts.
 
-## Next: phase 3, the visual design pass
+- **Robot learning, part 1**: `robot-learning` repo (cart-pole in MuJoCo and
+  PyBullet, PPO in NumPy, push training, 2 seeds per variant, transfer and
+  robustness evaluation), in-browser MuJoCo demo, PPO post and project post
+  (drafts until the submodule is set up).
+
+## Next: Isaac Lab (part 2 of One Task, Three Simulators)
+
+Waiting on Jaein to install Isaac Lab 3.0 on the RTX 3080 desktop. Plan in
+`learning/isaaclab/README.md`. Also queued: more seeds, stronger push
+robustness, domain randomization.
+
+## Then: phase 3, the visual design pass
 
 Not started. Before building, ask Jaein what they want changed; don't redesign
 unprompted. Scope agreed so far: typography, spacing, colors, page layouts,

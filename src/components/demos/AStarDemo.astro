@@ -4,6 +4,11 @@
  * search expand. Example maps come from the shared test cases in the
  * algorithms submodule, when it's checked out.
  */
+interface Props {
+  /** Accepted for a consistent demo interface; the A* demo always starts ready. */
+  autoload?: boolean;
+}
+
 const caseFiles = import.meta.glob('/algorithms/planning/astar/cases/*.txt', {
   query: '?raw',
   import: 'default',

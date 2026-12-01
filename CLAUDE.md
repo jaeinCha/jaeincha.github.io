@@ -17,8 +17,11 @@ Engineering graduate of Texas A&M (minors in mathematics and statistics).
 - Content: study notes, paper reviews, projects, implementations, journal
   entries, series, a bookshelf of book reviews, and LiveLab (algorithms with
   interactive demos).
-- Companion repo: `jaeinCha/robotics-algorithms` (Python + C++ implementations
-  with shared tests), included here as a git submodule in `algorithms/`.
+- Companion repos, included as git submodules:
+  - `algorithms/` → `jaeinCha/robotics-algorithms` (Python + C++
+    implementations with shared tests)
+  - `learning/` → `jaeinCha/robot-learning` (PPO in NumPy; cart-pole in
+    MuJoCo and PyBullet; trained policies and results; Isaac Lab planned)
 - Jaein's own running to-do list: `TODO.md`. Keep it in sync when finishing or
   adding work.
 
@@ -51,7 +54,7 @@ npm run dev        # http://localhost:4321, shows drafts and "link needed" hints
 npm run build      # astro build + pagefind index; fails on invalid content
 npm run preview    # serve the build; needed to test search
 npm run check      # astro check (types)
-npm run test:livelab   # TypeScript demo algorithms vs. the shared cases in algorithms/
+npm run test:livelab   # demos vs. algorithms/ cases and learning/ policies and physics
 npm run add-book <isbn> [-- --name file-name]   # create a book entry from Open Library
 ```
 
@@ -84,6 +87,9 @@ build from that folder too. For visual changes, look at the page in a browser
 | Embeds for MDX posts | `src/components/LiveDemo.astro`, `CodeTabs.astro`, `Notebook.astro` |
 | Citations | `src/lib/references.ts`, `src/components/References.astro` |
 | Algorithms repo (submodule) | `algorithms/` |
+| Robot learning repo (submodule) | `learning/` (run its `pytest` for changes there) |
+| Policy runner and MuJoCo wrapper for the browser | `src/livelab/mlp-policy.ts`, `src/livelab/cartpole-sim.ts` |
+| Results components | `src/components/TrainingCurve.astro`, `TransferTable.astro` |
 | Templates | `templates/post.md`, `templates/book.md` |
 | Formatting reference (draft post) | `src/content/posts/writing-guide.mdx` |
 | User-facing docs | `README.md`, `CREDITS.md` |
@@ -171,6 +177,27 @@ a book's `finished` is before `started`; a YAML key is malformed.
 - Jaein writes the explanations in posts; Claude builds code, tests, demos,
   and a post skeleton.
 
+## Robot learning rules
+
+- The browser demo must run exactly what was trained: same MuJoCo model
+  (`learning/assets/cartpole.xml`, generated from `params.py`), same policy
+  math. `npm run test:livelab` replays `learning/assets/golden_rollout.json`
+  in the browser code; keep it passing.
+- Physical parameters live only in `robot_learning/envs/params.py`. Every
+  backend is tested against the analytic equations of motion.
+- PyBullet gotchas: load URDFs with `URDF_USE_INERTIA_FROM_FILE` (otherwise it
+  recomputes inertia from collision shapes); turn off default joint damping and
+  velocity motors; external forces must be reapplied every step. Its remaining
+  error versus the analytic model is first order in the timestep (its
+  integrator), about 0.01 rad over 1 s.
+- Report results across seeds. One seed suggested a one-way transfer gap;
+  a second seed reversed it. Never state a conclusion from one seed.
+- Results live in `results/<variant>/seed<n>/`; variants are the simulator
+  plus `-pushes` for push-trained. The demo uses seed 0.
+- Isaac Lab: Jaein's GPU is an RTX 3080, below full Isaac Sim requirements,
+  so use Isaac Lab 3.0 with Newton (no Isaac Sim) on native Windows/Linux, not
+  WSL. Claude can't run it; Jaein runs it and reports back.
+
 ## Gotchas
 
 - **Astro 7 Markdown**: remark/rehype plugins need `@astrojs/markdown-remark`
@@ -192,8 +219,12 @@ a book's `finished` is before `started`; a YAML key is malformed.
   old one). Keep `npm audit` at 0.
 - Images/PDFs in `public/` are detected at build time by
   `src/lib/site-files.ts`; missing files fall back to initials or are hidden.
-- `CodeTabs` and the demos read `algorithms/` at build time through
-  `import.meta.glob`. If the submodule isn't checked out, `CodeTabs` fails the
+- `@mujoco/mujoco` (official WASM bindings, about 11 MB) is imported
+  dynamically by the cart-pole demo, so it only downloads on Start.
+- `node --experimental-strip-types` (used by `test:livelab`) rejects
+  TypeScript parameter properties and enums in files the tests import.
+- `CodeTabs` and the demos read `algorithms/` and `learning/` at build time
+  through `import.meta.glob`. If the submodule isn't checked out, `CodeTabs` fails the
   build with a message; the deploy workflow checks out submodules.
 - Series banners say "Part N in <series>", not "Part N of M", because LiveLab
   series can have gaps while parts are written out of order.

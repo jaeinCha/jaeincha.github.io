@@ -1,0 +1,408 @@
+---
+/**
+ * Cart-pole swing-up, running in MuJoCo (WebAssembly) in the browser, driven
+ * by policies trained with PPO in the robot-learning submodule. The physics
+ * and policy code match the Python versions exactly (npm run test:livelab).
+ *
+ * MuJoCo (about 11 MB) only downloads when the visitor starts the simulation.
+ */
+interface Props {
+  /** Start loading right away instead of waiting for a click. */
+  autoload?: boolean;
+}
+
+const { autoload = false } = Astro.props;
+
+const xmlFiles = import.meta.glob('/learning/assets/cartpole.xml', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+// The demo uses each variant's seed 0 policy.
+const policyUrls = import.meta.glob('/learning/results/*/seed0/policy.json', { query: '?url', import: 'default', eager: true }) as Record<string, string>;
+const transferFiles = import.meta.glob('/learning/results/transfer.json', { import: 'default', eager: true }) as Record<
+  string,
+  { results: Record<string, Record<string, Record<string, { success_rate: number; upright_time: number }>>> }
+>;
+
+const xml = Object.values(xmlFiles)[0] ?? '';
+const transfer = Object.values(transferFiles)[0]?.results ?? {};
+
+const LABELS: Record<string, string> = {
+  'mujoco-pushes': 'Trained in MuJoCo, with pushes',
+  'pybullet-pushes': 'Trained in PyBullet, with pushes',
+  mujoco: 'Trained in MuJoCo',
+  pybullet: 'Trained in PyBullet',
+};
+const order = Object.keys(LABELS);
+const pct = (v?: number) => (v === undefined ? null : `${Math.round(v * 100)}%`);
+
+const policies = Object.entries(policyUrls)
+  .map(([path, url]) => {
+    const key = path.split('/').at(-3)!;
+    const row = transfer[key]?.seed0 ?? {};
+    const calm = pct(row['mujoco']?.success_rate);
+    const pushed = pct(row['mujoco + pushes']?.upright_time);
+    const note =
+      calm && pushed
+        ? `In MuJoCo tests, it kept the pole balanced in ${calm} of episodes without pushes, and upright ${pushed} of the time under frequent random pushes.`
+        : '';
+    return { key, url, label: LABELS[key] ?? key, note };
+  })
+  .sort((a, b) => order.indexOf(a.key) - order.indexOf(b.key));
+---
+
+<div
+  class="lab cp-demo"
+  data-cartpole-demo
+  data-xml={xml}
+  data-policies={JSON.stringify(policies)}
+  data-autoload={autoload ? 'true' : undefined}
+  data-pagefind-ignore
+>
+  {!xml || policies.length === 0 ? (
+    <p class="lab-warning">The cart-pole model and policies come from the robot-learning submodule, which isn't checked out.</p>
+  ) : (
+    <>
+      <div class="lab-toolbar">
+        <div class="lab-group" role="group" aria-label="Simulation">
+          <button type="button" class="lab-button lab-primary" data-action="start">Start simulation</button>
+          <button type="button" class="lab-button" data-action="reset" disabled>Reset</button>
+        </div>
+        <div class="lab-group" role="group" aria-label="Push the pole">
+          <button type="button" class="lab-button" data-action="push-left" disabled aria-keyshortcuts="ArrowLeft">Push left</button>
+          <button type="button" class="lab-button" data-action="push-right" disabled aria-keyshortcuts="ArrowRight">Push right</button>
+        </div>
+        <label class="lab-field">
+          <span>Controller</span>
+          <select data-control="policy">
+            {policies.map((p) => <option value={p.key}>{p.label}</option>)}
+            <option value="off">No controller</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="lab-stage cp-stage">
+        <canvas class="lab-canvas cp-canvas" tabindex="0" role="img" aria-label="Cart-pole simulation"></canvas>
+      </div>
+
+      <div class="cp-readout" aria-live="off">
+        <span>Time <output data-out="time">0.0 s</output></span>
+        <span>Tilt from upright <output data-out="tilt">180°</output></span>
+        <span>Cart position <output data-out="x">0.00 m</output></span>
+        <span>Balanced for <output data-out="held">0.0 s</output></span>
+      </div>
+      <p class="lab-status" aria-live="polite" data-status>
+        Press Start simulation to load MuJoCo (about 11 MB, downloaded once) and run the trained policy.
+      </p>
+      <p class="lab-hint" data-policy-note></p>
+      <p class="lab-hint">
+        Click either side of the scene, or focus it and press ← or →, to push the pole. Try the same push with a
+        policy trained with pushes and one trained without them.
+      </p>
+    </>
+  )}
+</div>
+
+<script>
+  import { act, checkPolicy, type MlpPolicy } from '../../livelab/mlp-policy';
+  import { CartPoleSim, RAIL_LIMIT, type MujocoModule, type State } from '../../livelab/cartpole-sim';
+
+  const CONTROL_DT = 0.02;
+  const PUSH_NEWTONS = 1; // the push-trained policies recover from this; the others fall
+  const PUSH_STEPS = 5; // 0.1 s
+  const PUSH_SHOW_STEPS = 25; // keep the arrow on screen for 0.5 s so it can be seen
+  const UPRIGHT = 0.2; // rad
+  const POLE_LENGTH = 1;
+  const VIEW = { xMin: -2.8, xMax: 2.8, yMin: -1.2, yMax: 1.25 };
+
+  type PolicyInfo = { key: string; url: string; label: string; note: string };
+
+  let mujocoPromise: Promise<MujocoModule> | null = null;
+  const loadMujoco = () =>
+    (mujocoPromise ??= import('@mujoco/mujoco').then(async (m) => (await m.default()) as unknown as MujocoModule));
+
+  document.querySelectorAll<HTMLElement>('[data-cartpole-demo]').forEach((root) => {
+    const canvas = root.querySelector<HTMLCanvasElement>('canvas');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d')!;
+    const xml = root.dataset.xml!;
+    const infos = JSON.parse(root.dataset.policies!) as PolicyInfo[];
+    const btn = (a: string) => root.querySelector<HTMLButtonElement>(`[data-action="${a}"]`)!;
+    const startBtn = btn('start');
+    const select = root.querySelector<HTMLSelectElement>('[data-control="policy"]')!;
+    const statusEl = root.querySelector<HTMLElement>('[data-status]')!;
+    const noteEl = root.querySelector<HTMLElement>('[data-policy-note]')!;
+    const out = (k: string) => root.querySelector<HTMLOutputElement>(`[data-out="${k}"]`)!;
+
+    let sim: CartPoleSim | null = null;
+    let state: State = [0, Math.PI, 0, 0];
+    let lastForce = 0;
+    let push = 0;
+    let pushLeft = 0;
+    let pushShow = 0;
+    let held = 0;
+    let elapsed = 0;
+    let running = false;
+    let failed = false;
+    let visible = true;
+    let frame = 0;
+    let last = 0;
+    let acc = 0;
+    const cache = new Map<string, MlpPolicy>();
+    let policy: MlpPolicy | null = null;
+
+    // ----- Colors (canvas can't read light-dark(), so resolve them) -----
+    const probe = document.createElement('span');
+    probe.hidden = true;
+    root.append(probe);
+    const color = (v: string) => {
+      probe.style.color = `var(${v})`;
+      return getComputedStyle(probe).color;
+    };
+
+    // ----- Drawing -----
+    function resize() {
+      const w = root.querySelector<HTMLElement>('.cp-stage')!.clientWidth;
+      const h = Math.round((w * (VIEW.yMax - VIEW.yMin)) / (VIEW.xMax - VIEW.xMin));
+      const dpr = window.devicePixelRatio || 1;
+      canvas!.style.width = `${w}px`;
+      canvas!.style.height = `${h}px`;
+      canvas!.width = Math.round(w * dpr);
+      canvas!.height = Math.round(h * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      draw();
+    }
+
+    function draw() {
+      const w = canvas!.clientWidth;
+      const h = canvas!.clientHeight;
+      const s = w / (VIEW.xMax - VIEW.xMin);
+      const px = (x: number) => (x - VIEW.xMin) * s;
+      const py = (y: number) => (VIEW.yMax - y) * s;
+      const c = {
+        bg: color('--cp-bg'),
+        rail: color('--cp-rail'),
+        cart: color('--cp-cart'),
+        pole: color('--cp-pole'),
+        force: color('--cp-force'),
+        push: color('--cp-push'),
+        text: color('--cp-text'),
+      };
+      ctx.fillStyle = c.bg;
+      ctx.fillRect(0, 0, w, h);
+
+      // Rail with end stops.
+      ctx.strokeStyle = c.rail;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(px(-RAIL_LIMIT), py(0));
+      ctx.lineTo(px(RAIL_LIMIT), py(0));
+      for (const end of [-RAIL_LIMIT, RAIL_LIMIT]) {
+        ctx.moveTo(px(end), py(-0.12));
+        ctx.lineTo(px(end), py(0.12));
+      }
+      ctx.stroke();
+
+      const [x, theta] = state;
+      const tipX = x + POLE_LENGTH * Math.sin(theta);
+      const tipY = POLE_LENGTH * Math.cos(theta);
+
+      // Cart force, as an arrow under the cart.
+      if (Math.abs(lastForce) > 0.05) arrow(px(x), py(-0.2), px(x + (lastForce / 10) * 0.7), py(-0.2), c.force, 3);
+
+      // Cart.
+      ctx.fillStyle = c.cart;
+      const cw = 0.4 * s;
+      const ch = 0.16 * s;
+      ctx.beginPath();
+      ctx.roundRect(px(x) - cw / 2, py(0) - ch / 2, cw, ch, 4);
+      ctx.fill();
+
+      // Pole.
+      ctx.strokeStyle = c.pole;
+      ctx.lineCap = 'round';
+      ctx.lineWidth = Math.max(4, 0.05 * s);
+      ctx.beginPath();
+      ctx.moveTo(px(x), py(0));
+      ctx.lineTo(px(tipX), py(tipY));
+      ctx.stroke();
+      ctx.fillStyle = c.rail;
+      ctx.beginPath();
+      ctx.arc(px(x), py(0), Math.max(3, 0.025 * s), 0, Math.PI * 2);
+      ctx.fill();
+
+      // Push, as an arrow at the pole's center of mass, fading out.
+      if (pushShow > 0) {
+        const mx = x + 0.5 * Math.sin(theta);
+        const my = 0.5 * Math.cos(theta);
+        const dir = Math.sign(push);
+        ctx.globalAlpha = Math.min(1, pushShow / 10);
+        arrow(px(mx - dir * 0.6), py(my), px(mx - dir * 0.08), py(my), c.push, 4);
+        ctx.globalAlpha = 1;
+      }
+
+      if (failed) {
+        ctx.fillStyle = c.text;
+        ctx.font = '600 15px system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('The cart ran off the rail', w / 2, py(-0.85));
+      }
+    }
+
+    function arrow(x0: number, y0: number, x1: number, y1: number, col: string, width: number) {
+      const a = Math.atan2(y1 - y0, x1 - x0);
+      const head = 6 + width * 1.5;
+      ctx.strokeStyle = col;
+      ctx.fillStyle = col;
+      ctx.lineWidth = width;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1 - head * 0.6 * Math.cos(a), y1 - head * 0.6 * Math.sin(a));
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.moveTo(x1, y1);
+      ctx.lineTo(x1 - head * Math.cos(a - 0.45), y1 - head * Math.sin(a - 0.45));
+      ctx.lineTo(x1 - head * Math.cos(a + 0.45), y1 - head * Math.sin(a + 0.45));
+      ctx.closePath();
+      ctx.fill();
+    }
+
+    function updateReadout() {
+      const [x, theta] = state;
+      const tilt = Math.abs(Math.atan2(Math.sin(theta), Math.cos(theta)));
+      out('time').textContent = `${elapsed.toFixed(1)} s`;
+      out('tilt').textContent = `${Math.round((tilt * 180) / Math.PI)}°`;
+      out('x').textContent = `${x.toFixed(2)} m`;
+      out('held').textContent = `${held.toFixed(1)} s`;
+    }
+
+    // ----- Simulation -----
+    async function choosePolicy() {
+      const key = select.value;
+      const info = infos.find((i) => i.key === key);
+      noteEl.textContent = info ? info.note : 'With no controller, the cart stays still and the pole just swings.';
+      if (!info) {
+        policy = null;
+        return;
+      }
+      if (!cache.has(key)) {
+        const p = (await (await fetch(info.url)).json()) as MlpPolicy;
+        checkPolicy(p);
+        cache.set(key, p);
+      }
+      policy = cache.get(key)!;
+    }
+
+    function reset() {
+      const r = (a: number) => (Math.random() * 2 - 1) * a;
+      state = [r(0.05), Math.PI + r(0.05), 0, 0];
+      sim?.reset(state);
+      push = pushLeft = pushShow = held = elapsed = lastForce = 0;
+      failed = false;
+      statusEl.textContent = policy ? 'Running. The policy swings the pole up, then balances it.' : 'Running with no controller.';
+      draw();
+      updateReadout();
+      play();
+    }
+
+    function controlStep() {
+      if (!sim || failed) return;
+      const force = policy ? act(policy, sim.observe())[0] * policy.action_scale : 0;
+      lastForce = force;
+      const p = pushLeft > 0 ? push : 0;
+      sim.controlStep(force, p);
+      if (pushLeft > 0) pushLeft--;
+      if (pushShow > 0) pushShow--;
+      state = sim.state();
+      elapsed += CONTROL_DT;
+      const tilt = Math.abs(Math.atan2(Math.sin(state[1]), Math.cos(state[1])));
+      held = tilt < UPRIGHT ? held + CONTROL_DT : 0;
+      if (Math.abs(state[0]) > RAIL_LIMIT) {
+        failed = true;
+        statusEl.textContent = 'The cart ran off the end of the rail. Press Reset to try again.';
+      }
+    }
+
+    function loop(now: number) {
+      const dt = Math.min(0.1, (now - last) / 1000);
+      last = now;
+      acc += dt;
+      let steps = 0;
+      while (acc >= CONTROL_DT && steps < 6) {
+        controlStep();
+        acc -= CONTROL_DT;
+        steps++;
+      }
+      draw();
+      updateReadout();
+      if (running && !failed && visible) frame = requestAnimationFrame(loop);
+      else running = false;
+    }
+
+    function play() {
+      if (running || !sim || failed || !visible) return;
+      running = true;
+      last = performance.now();
+      acc = 0;
+      frame = requestAnimationFrame(loop);
+    }
+
+    function doPush(dir: number) {
+      if (!sim || failed) return;
+      push = dir * PUSH_NEWTONS;
+      pushLeft = PUSH_STEPS;
+      pushShow = PUSH_SHOW_STEPS;
+      play();
+    }
+
+    async function start() {
+      startBtn.disabled = true;
+      statusEl.textContent = 'Loading MuJoCo…';
+      try {
+        const mj = await loadMujoco();
+        await choosePolicy();
+        sim = new CartPoleSim(mj, xml);
+        root.querySelectorAll<HTMLButtonElement>('[data-action]').forEach((b) => (b.disabled = false));
+        startBtn.hidden = true;
+        reset();
+        canvas!.focus({ preventScroll: true });
+      } catch (err) {
+        console.error(err);
+        startBtn.disabled = false;
+        statusEl.textContent = "MuJoCo couldn't load in this browser. Try a recent version of Chrome, Edge, Firefox, or Safari.";
+      }
+    }
+
+    // ----- Events -----
+    startBtn.addEventListener('click', start);
+    btn('reset').addEventListener('click', reset);
+    btn('push-left').addEventListener('click', () => doPush(-1));
+    btn('push-right').addEventListener('click', () => doPush(1));
+    select.addEventListener('change', async () => {
+      await choosePolicy();
+      if (sim) statusEl.textContent = policy ? `Switched to: ${select.selectedOptions[0].text}.` : 'Controller off.';
+    });
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!sim) return start();
+      const rect = canvas!.getBoundingClientRect();
+      doPush(e.clientX - rect.left < rect.width / 2 ? -1 : 1);
+    });
+    canvas.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault();
+        doPush(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+    });
+
+    // Pause when scrolled out of view, to save battery.
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      if (visible) play();
+    }).observe(root);
+
+    new ResizeObserver(resize).observe(root.querySelector('.cp-stage')!);
+    window.addEventListener('themechange', () => requestAnimationFrame(draw));
+    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
+    noteEl.textContent = infos.find((i) => i.key === select.value)?.note ?? '';
+    resize();
+    if (root.dataset.autoload) start();
+  });
+</script>

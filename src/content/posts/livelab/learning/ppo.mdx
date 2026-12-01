@@ -1,0 +1,137 @@
+---
+title: "PPO from Scratch"
+date: 2026-11-30
+summary: "Proximal Policy Optimization written in NumPy, with every gradient derived by hand and checked numerically, trained to swing up a cart-pole."
+type: implementation
+topics: [learning, reinforcement-learning, optimization]
+series: livelab-learning
+seriesPart: 1
+livelab: ppo
+github: jaeinCha/robot-learning/robot_learning/ppo
+references:
+  - title: "Proximal Policy Optimization Algorithms"
+    authors: [John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, Oleg Klimov]
+    venue: arXiv:1707.06347
+    year: 2017
+    url: https://arxiv.org/abs/1707.06347
+    note: The PPO paper.
+  - title: "High-Dimensional Continuous Control Using Generalized Advantage Estimation"
+    authors: [John Schulman, Philipp Moritz, Sergey Levine, Michael I. Jordan, Pieter Abbeel]
+    venue: ICLR
+    year: 2016
+    url: https://arxiv.org/abs/1506.02438
+    note: Introduces GAE, used here to estimate advantages.
+  - title: "The 37 Implementation Details of Proximal Policy Optimization"
+    authors: [Shengyi Huang, Rousslan Fernand Julien Dossa, Antonin Raffin, Anssi Kanervisto, Weixun Wang]
+    venue: ICLR Blog Track
+    year: 2022
+    url: https://iclr-blog-track.github.io/2022/03/25/ppo-implementation-details/
+    note: Source of the practical details (initialization, normalization, learning rate decay).
+# Remove this line once the robot-learning submodule is set up (see the README).
+draft: true
+---
+
+{/*
+  SAMPLE POST. The structure, math, and code excerpts are real; rewrite the
+  explanations in your own words.
+*/}
+
+PPO (Proximal Policy Optimization) is the most widely used algorithm for
+training robot control policies in simulation. This version is written from
+scratch in NumPy, including the neural network's backpropagation, so every
+step from reward to weight update is visible. The policy below was trained
+with it.
+
+<LiveDemo name="ppo" />
+
+## The idea
+
+The policy $\pi_\theta(a \mid s)$ is a neural network that maps an
+observation $s$ to a Gaussian distribution over actions $a$. Training
+alternates between two phases:
+
+1. **Collect experience.** Run the current policy in several copies of the
+   environment and record what happened.
+2. **Improve the policy.** Make actions that turned out better than expected
+   more likely, and worse ones less likely.
+
+The second step is where things go wrong in simpler policy-gradient methods:
+one bad, oversized update can wreck a policy that took hours to train. PPO's
+answer is to limit how far each update can move the policy.
+
+## The clipped objective
+
+For each recorded step, compare how likely the action is under the updated
+policy versus the policy that collected it:
+
+$$
+r_t(\theta) = \frac{\pi_\theta(a_t \mid s_t)}{\pi_{\theta_\text{old}}(a_t \mid s_t)}.
+$$
+
+With an advantage estimate $\hat A_t$ (how much better the action was than
+average), PPO maximizes
+
+$$
+L^\text{CLIP}(\theta) = \mathbb{E}_t\left[\min\big(r_t(\theta)\,\hat A_t,\ \operatorname{clip}(r_t(\theta), 1-\epsilon, 1+\epsilon)\,\hat A_t\big)\right]
+$$
+
+with $\epsilon = 0.2$. Once the ratio leaves $[1-\epsilon, 1+\epsilon]$ in the
+helpful direction, the clipped term wins the $\min$ and its gradient is zero,
+so the update stops pushing that action further.
+
+Writing the gradient by hand makes this concrete: steps where the clipped term
+is active contribute nothing.
+
+<CodeTabs repo="learning" python="robot_learning/ppo/losses.py" region="policy-loss" />
+
+## Advantages with GAE
+
+The advantage $\hat A_t$ comes from generalized advantage estimation, which
+blends one-step and long-horizon estimates with a parameter $\lambda$:
+
+$$
+\delta_t = r_t + \gamma V(s_{t+1}) - V(s_t), \qquad
+\hat A_t = \sum_{k \ge 0} (\gamma\lambda)^k \, \delta_{t+k}.
+$$
+
+Computed backward over the rollout, it's a single loop. Episode ends stop the
+sum, so advantages never leak across episodes:
+
+<CodeTabs repo="learning" python="robot_learning/ppo/losses.py" region="gae" />
+
+## Checking the gradients
+
+With no autodiff library, a sign error in a gradient would still train, just
+badly, and would be very hard to find. The tests compare every hand-derived
+gradient against a finite-difference estimate,
+
+$$
+\frac{\partial L}{\partial \theta_i} \approx \frac{L(\theta + h e_i) - L(\theta - h e_i)}{2h},
+$$
+
+for the network's backpropagation, the clipped policy loss (with test data
+chosen so both clipped and unclipped cases occur), and the value loss.
+
+## Details that matter
+
+- **Observation normalization.** Inputs are scaled by running mean and
+  standard deviation. The final statistics are saved with the policy, so the
+  browser demo scales inputs the same way.
+- **Truncation is not failure.** When an episode ends only because time ran
+  out, the last reward is bootstrapped with the value of the final state
+  instead of being treated as a dead end.
+- **Small initial output weights** keep the first actions near zero, and the
+  learning rate decays linearly to zero over training.
+
+{/* Your notes: what surprised you while implementing or debugging. */}
+
+## Running in the browser
+
+The trained policy is exported as JSON: the layer weights plus the
+normalization statistics. The demo runs it with a few lines of TypeScript, in
+the same MuJoCo model it was trained in, compiled to WebAssembly. Tests replay
+a Python rollout in the browser code and check that every observation and
+action matches.
+
+For how the policies were trained and how they hold up in a different
+simulator, see [One Task, Three Simulators](/series/one-task-three-simulators/).

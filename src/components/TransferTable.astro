@@ -1,0 +1,77 @@
+---
+/**
+ * Results from robot-learning's results/transfer.json: each policy variant
+ * tested in each simulator, with and without pushes.
+ *
+ *   <TransferTable columns={['mujoco', 'pybullet']} />                        balanced, range across seeds
+ *   <TransferTable metric="upright_time" columns={['mujoco + pushes']} perSeed />
+ *
+ * metric: success_rate (balanced the whole time), never_fell, or upright_time.
+ */
+type Metric = 'success_rate' | 'never_fell' | 'upright_time';
+
+interface Props {
+  perSeed?: boolean;
+  variants?: string[];
+  columns?: string[];
+  metric?: Metric;
+}
+
+type Cell = Record<Metric | 'return_mean', number>;
+const files = import.meta.glob('/learning/results/transfer.json', { import: 'default', eager: true }) as Record<
+  string,
+  { episodes: number; results: Record<string, Record<string, Record<string, Cell>>> }
+>;
+const file = Object.values(files)[0];
+const { perSeed = false, metric = 'success_rate' } = Astro.props;
+const CAPTION: Record<Metric, string> = {
+  success_rate: 'Share of test episodes in which the pole stayed within 11° of upright for the whole last 5 seconds',
+  never_fell: 'Share of test episodes in which the pole never tipped past 90° in the last 5 seconds',
+  upright_time: 'Share of the last 5 seconds the pole spent within 11° of upright, averaged over test episodes',
+};
+const results = file?.results ?? {};
+const variants = Astro.props.variants ?? Object.keys(results);
+const columns = Astro.props.columns ?? Object.keys(Object.values(Object.values(results)[0] ?? {})[0] ?? {});
+
+const NAMES: Record<string, string> = { mujoco: 'MuJoCo', pybullet: 'PyBullet', isaaclab: 'Isaac Lab' };
+const name = (k: string) => k.split(/(-pushes| \+ pushes)/)[0];
+const variantLabel = (v: string) => `Trained in ${NAMES[name(v)] ?? v}${v.endsWith('-pushes') ? ', with pushes' : ''}`;
+const columnLabel = (c: string) => `${NAMES[name(c)] ?? c}${c.endsWith('pushes') ? ', pushed' : ''}`;
+const pct = (v: number) => `${Math.round(v * 100)}%`;
+
+const rows = variants
+  .filter((v) => results[v])
+  .flatMap((v) => {
+    const seeds = Object.entries(results[v]).sort(([a], [b]) => a.localeCompare(b, 'en', { numeric: true }));
+    if (perSeed) return seeds.map(([seed, row]) => ({ label: `${variantLabel(v)} (${seed.replace('seed', 'seed ')})`, cells: columns.map((c) => pct(row[c][metric])) }));
+    return [
+      {
+        label: `${variantLabel(v)}${seeds.length > 1 ? ` (${seeds.length} seeds)` : ''}`,
+        cells: columns.map((c) => {
+          const rates = seeds.map(([, row]) => row[c][metric]);
+          const lo = Math.min(...rates);
+          const hi = Math.max(...rates);
+          return lo === hi ? pct(lo) : `${pct(lo)} to ${pct(hi)}`;
+        }),
+      },
+    ];
+  });
+---
+
+{file && (
+  <div class="transfer-table">
+    <table>
+      <caption>
+        {CAPTION[metric]} ({file.episodes} episodes per cell){perSeed ? '' : ', shown as the range across training seeds'}.
+      </caption>
+      <thead>
+        <tr><th scope="col">Policy</th>{columns.map((c) => <th scope="col">Tested in {columnLabel(c)}</th>)}</tr>
+      </thead>
+      <tbody>
+        {rows.map((r) => (
+          <tr><th scope="row">{r.label}</th>{r.cells.map((c) => <td>{c}</td>)}</tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)}

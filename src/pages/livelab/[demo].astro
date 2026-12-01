@@ -2,11 +2,15 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import LiveDemo from '../../components/LiveDemo.astro';
 import { DEMOS, AREAS } from '../../lib/livelab';
+import { DEMO_AVAILABLE } from '../../livelab/demos';
 import { githubUrl } from '../../lib/links';
 import { getPosts, postUrl } from '../../lib/posts';
 
 export function getStaticPaths() {
-  return DEMOS.filter((d) => d.status === 'live').map((d) => ({ params: { demo: d.key }, props: { demo: d } }));
+  return DEMOS.filter((d) => d.status === 'live' && DEMO_AVAILABLE[d.key] !== false).map((d) => ({
+    params: { demo: d.key },
+    props: { demo: d },
+  }));
 }
 
 const { demo } = Astro.props;

@@ -5,10 +5,12 @@ Jaein's running list for the site. Check items off as they're done
 
 ## Set up
 
-- [ ] Create the `robotics-algorithms` GitHub repo and add it here as a
-      submodule (README → LiveLab → "Setting up the algorithms submodule").
-- [ ] Then publish the A* sample post: delete `draft: true` in
-      `src/content/posts/livelab/planning/astar.mdx`.
+- [ ] Create the `robotics-algorithms` and `robot-learning` GitHub repos and
+      add both here as submodules (README → LiveLab → "Setting up the
+      submodules").
+- [ ] Then publish the posts that use them by deleting `draft: true`:
+      `livelab/planning/astar.mdx`, `livelab/learning/ppo.mdx`, and
+      `projects/three-simulators/01-cartpole-mujoco-pybullet.mdx`.
 - [ ] Turn on comments: Discussions, giscus app, "Comments" category, IDs in
       `src/data/site.ts` (README → Comments).
 - [ ] Fill in Google Scholar, ORCID, LinkedIn, and Email links in
@@ -63,6 +65,29 @@ Estimation
 Control
 - [ ] PID control
 - [ ] LQR
+
+Robot learning
+- [x] PPO from scratch (NumPy), cart-pole demo with MuJoCo in the browser
+  - [ ] Rewrite the PPO post's explanation in my own words
+
+## Simulation project: One Task, Three Simulators
+
+Goal: practical experience training policies in physics simulators (Isaac Lab,
+MuJoCo, PyBullet). Code: `robot-learning` repo.
+
+- [x] Part 1: cart-pole swing-up in MuJoCo and PyBullet, sim-to-sim transfer,
+      training with pushes (post drafted; rewrite in my own words)
+- [ ] Run `nvidia-smi` to confirm the RTX 3080's GPU memory (10 or 12 GB).
+- [ ] Part 2: Isaac Lab. Install Isaac Lab 3.0 (Newton, without Isaac Sim)
+      on native Windows 11 or Linux, run a built-in example, then build the
+      cart-pole task. Plan: `robot-learning/isaaclab/README.md`.
+- [ ] More seeds (5 or more) per variant, run on the desktop, before drawing
+      firm conclusions about transfer.
+- [ ] Better robustness to pushes: train longer, or start with gentle pushes
+      and make them stronger over training.
+- [ ] Part 3: domain randomization (vary mass, length, friction) and its
+      effect on transfer.
+- [ ] Later: a bigger task in Isaac Lab (quadruped walking or arm reaching).
 
 ## Posts to write
 

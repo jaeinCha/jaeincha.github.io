@@ -9,34 +9,36 @@
  *     region="core"
  *   />
  *
- * Paths are relative to the algorithms folder. `region` shows only the lines
- * between "[region <name>]" and "[endregion]" comments. Choosing a language
+ * Paths are relative to the repo's folder. `repo` picks the repo: "algorithms"
+ * (default) or "learning". `region` shows only the lines between
+ * "[region <name>]" and "[endregion]" comments. Choosing a language
  * switches every CodeTabs on the page, and the choice is remembered.
  * No import line is needed in .mdx posts.
  */
 import { Code } from 'astro-expressive-code/components';
-import { ALGORITHMS } from '../data/site';
-import { algorithmsFileUrl } from '../lib/links';
+import { CODE_REPOS } from '../data/site';
+import { repoFileUrl } from '../lib/links';
 
 interface Props {
   python?: string;
   cpp?: string;
   region?: string;
+  repo?: keyof typeof CODE_REPOS;
 }
 
-const { python, cpp, region } = Astro.props;
+const { python, cpp, region, repo = 'algorithms' } = Astro.props;
+const dir = CODE_REPOS[repo].dir;
 
-const files = import.meta.glob('/algorithms/**/*.{py,hpp,cpp,h}', {
-  query: '?raw',
-  import: 'default',
-  eager: true,
-}) as Record<string, string>;
+const files = {
+  ...import.meta.glob('/algorithms/**/*.{py,hpp,cpp,h}', { query: '?raw', import: 'default', eager: true }),
+  ...import.meta.glob('/learning/**/*.py', { query: '?raw', import: 'default', eager: true }),
+} as Record<string, string>;
 
 function load(path: string) {
-  const text = files[`/${ALGORITHMS.dir}/${path}`];
+  const text = files[`/${dir}/${path}`];
   if (text === undefined) {
     throw new Error(
-      `CodeTabs: "${path}" not found in ${ALGORITHMS.dir}/. If the folder is empty, check out the submodule with: git submodule update --init`,
+      `CodeTabs: "${path}" not found in ${dir}/. If the folder is empty, check out the submodules with: git submodule update --init`,
     );
   }
   if (!region) return text.trimEnd();
@@ -73,7 +75,7 @@ if (!tabs.length) throw new Error('CodeTabs needs a python or cpp file.');
     <div class="code-tabs-panel" role="tabpanel" data-lang={t.lang} hidden={i !== 0}>
       <Code code={t.code} lang={t.lang} title={region ? `${t.file} (excerpt)` : t.file} />
       <p class="code-tabs-source">
-        <a href={algorithmsFileUrl(`${t.path}`)}>View {t.file} on GitHub</a>
+        <a href={repoFileUrl(repo, t.path)}>View {t.file} on GitHub</a>
       </p>
     </div>
   ))}

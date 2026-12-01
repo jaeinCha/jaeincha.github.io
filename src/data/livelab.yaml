@@ -23,6 +23,10 @@ areas:
   control:
     title: Control
     description: Driving a system to where you want it.
+  learning:
+    title: Robot learning
+    description: Training control policies in physics simulators.
+    series: livelab-learning
 
 demos:
   binary-heap:
@@ -98,3 +102,19 @@ demos:
     area: control
     status: planned
     summary: Optimal state feedback for linear systems.
+
+  ppo:
+    title: PPO
+    area: learning
+    status: live
+    summary: Proximal Policy Optimization from scratch in NumPy, trained to swing up and balance a cart-pole in MuJoCo and PyBullet.
+  isaac-lab-cartpole:
+    title: Cart-pole in Isaac Lab
+    area: learning
+    status: planned
+    summary: The same task with thousands of parallel environments on a GPU.
+  domain-randomization:
+    title: Domain randomization
+    area: learning
+    status: planned
+    summary: Varying the physics during training so policies transfer between simulators.

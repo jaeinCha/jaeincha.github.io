@@ -17,3 +17,15 @@ livelab-planning:
   description: Graph search and sampling-based planners, implemented from scratch in Python and C++ with live demos.
   status: active
   repo: jaeinCha/robotics-algorithms
+
+livelab-learning:
+  title: "LiveLab: Robot Learning"
+  description: Reinforcement learning algorithms written from scratch, with policies you can interact with in the browser.
+  status: active
+  repo: jaeinCha/robot-learning
+
+one-task-three-simulators:
+  title: "One Task, Three Simulators"
+  description: Training the same robot control task in PyBullet, MuJoCo, and Isaac Lab, and testing whether policies transfer between them.
+  status: active
+  repo: jaeinCha/robot-learning

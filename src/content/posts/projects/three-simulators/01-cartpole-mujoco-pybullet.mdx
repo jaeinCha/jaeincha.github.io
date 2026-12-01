@@ -1,0 +1,131 @@
+---
+title: "Cart-Pole Swing-Up in MuJoCo and PyBullet"
+date: 2026-11-30
+summary: "Training the same task in two physics simulators with identical physics, then testing whether the policies work in the other one."
+type: project
+topics: [learning, control, reinforcement-learning, simulation]
+series: one-task-three-simulators
+seriesPart: 1
+status: in-progress
+github: jaeinCha/robot-learning
+references:
+  - title: "MuJoCo: A Physics Engine for Model-Based Control"
+    authors: [Emanuel Todorov, Tom Erez, Yuval Tassa]
+    venue: IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)
+    year: 2012
+    pages: 5026–5033
+    doi: 10.1109/IROS.2012.6386109
+  - title: "PyBullet, a Python Module for Physics Simulation for Games, Robotics and Machine Learning"
+    authors: [Erwin Coumans, Yunfei Bai]
+    venue: pybullet.org
+    year: 2016
+    url: https://pybullet.org
+  - title: "Proximal Policy Optimization Algorithms"
+    authors: [John Schulman, Filip Wolski, Prafulla Dhariwal, Alec Radford, Oleg Klimov]
+    venue: arXiv:1707.06347
+    year: 2017
+    url: https://arxiv.org/abs/1707.06347
+  - title: "Domain Randomization for Transferring Deep Neural Networks from Simulation to the Real World"
+    authors: [Josh Tobin, Rachel Fong, Alex Ray, Jonas Schneider, Wojciech Zaremba, Pieter Abbeel]
+    venue: IEEE/RSJ International Conference on Intelligent Robots and Systems (IROS)
+    year: 2017
+    url: https://arxiv.org/abs/1703.06907
+# Remove this line once the robot-learning submodule is set up (see the README).
+draft: true
+---
+
+{/*
+  SAMPLE POST. The results, tables, and chart come straight from the
+  robot-learning repo. Rewrite the explanations in your own words.
+*/}
+
+Robot policies are trained in simulation and expected to work somewhere else:
+another simulator, or a real robot. This project trains the same task in
+three physics simulators and measures how well policies carry over. Part 1
+covers MuJoCo and PyBullet; Isaac Lab comes in part 2.
+
+<LiveDemo name="ppo" />
+
+## The task
+
+A pole hangs from a cart on a rail. The policy pushes the cart left or right
+(up to 10 N) to swing the pole up and balance it, without running off the
+rail. It sees the cart position and velocity and the pole's angle (as its
+cosine and sine) and angular velocity, 50 times a second. Every policy is
+trained with the same [PPO implementation](/posts/livelab/learning/ppo/) for
+1.5 million steps, which takes about three minutes on a laptop CPU.
+
+## Making two simulators agree
+
+A transfer test only means something if the simulators model the same
+system. All physical values live in one file, both simulators are built from
+it, and both are tested against the cart-pole's equations of motion:
+
+$$
+\begin{aligned}
+(M + m)\,\ddot x + m l \cos\theta\,\ddot\theta - m l \sin\theta\,\dot\theta^2 &= F \\
+(I + m l^2)\,\ddot\theta + m l \cos\theta\,\ddot x - m g l \sin\theta &= 0
+\end{aligned}
+$$
+
+- **MuJoCo** matched the equations to about $10^{-7}$ rad over 2 seconds.
+- **PyBullet** was off by 0.1 rad within half a second. The cause: unless a
+  URDF file is loaded with `URDF_USE_INERTIA_FROM_FILE`, PyBullet ignores the
+  inertia written in it and recomputes it from collision shapes. It also adds
+  damping and velocity motors to every joint by default. After fixing both,
+  it matched to about 0.01 rad, and that remaining error halves when the
+  timestep halves, which pins it on PyBullet's first-order integrator rather
+  than the model.
+
+So the two simulators are as close as they can be, but not identical. That
+small, real difference is what the transfer test probes.
+
+## Training
+
+<TrainingCurve variants={['mujoco', 'pybullet']} title="Training progress (episode return, maximum 500)" />
+
+Both simulators learn the task at the same pace. The return levels off below
+500 because the first couple of seconds of each episode go into swinging the
+pole up.
+
+## Does a policy work in the other simulator?
+
+<TransferTable variants={['mujoco', 'pybullet']} columns={['mujoco', 'pybullet']} perSeed />
+
+Not reliably. With one seed, the MuJoCo-trained policy transferred perfectly
+and the PyBullet-trained one didn't; with a second seed, it was the other way
+around. A difference of about 0.01 rad per second was enough to break some
+policies completely. Each policy had only ever practiced one precise motion.
+
+## Training with pushes
+
+The same brittleness showed up in the browser demo: a 1 N push on a balanced
+pole made it fall. So I retrained with random pushes on the pole during
+training (0.5 to 2.5 N, about once a second).
+
+<TransferTable variants={['mujoco-pushes', 'pybullet-pushes']} columns={['mujoco', 'pybullet']} perSeed />
+
+All four push-trained policies transferred in both directions. Learning to
+recover from disturbances seems to also cover the small differences between
+the simulators, which is the idea behind domain randomization. Under random
+pushes they also stayed upright far more of the time:
+
+<TransferTable metric="upright_time" columns={['mujoco + pushes', 'pybullet + pushes']} />
+
+They're still far from robust: they fall at some point in most episodes with
+frequent pushes. In the demo, they recover from a single 1 N push, and the
+standard policies don't.
+
+{/* Your notes: what you'd try next, and what surprised you. */}
+
+## Limitations
+
+- Two training seeds per variant. The pattern is consistent, but more seeds
+  are needed before drawing firm conclusions.
+- One simple task. Contact-rich tasks (walking, grasping) make simulators
+  disagree much more.
+
+## Next
+
+Part 2 adds Isaac Lab: the same task with thousands of parallel environments
+on a GPU, and a third row and column in the transfer table.

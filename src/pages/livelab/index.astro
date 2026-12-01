@@ -1,7 +1,7 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import { AREAS, DEMOS } from '../../lib/livelab';
-import { DEMO_COMPONENTS } from '../../livelab/demos';
+import { DEMO_AVAILABLE, DEMO_COMPONENTS } from '../../livelab/demos';
 import { ALGORITHMS } from '../../data/site';
 import { SERIES } from '../../lib/taxonomy';
 import { githubUrl } from '../../lib/links';
@@ -16,8 +16,10 @@ for (const d of DEMOS) {
   }
 }
 
-const areas = AREAS.map((a) => ({ ...a, demos: DEMOS.filter((d) => d.area === a.key) })).filter((a) => a.demos.length);
-const liveCount = DEMOS.filter((d) => d.status === 'live').length;
+// A live demo whose data isn't in this build (submodule missing) shows as planned.
+const shown = DEMOS.map((d) => (d.status === 'live' && DEMO_AVAILABLE[d.key] === false ? { ...d, status: 'planned' as const } : d));
+const areas = AREAS.map((a) => ({ ...a, demos: shown.filter((d) => d.area === a.key) })).filter((a) => a.demos.length);
+const liveCount = shown.filter((d) => d.status === 'live').length;
 ---
 
 <BaseLayout

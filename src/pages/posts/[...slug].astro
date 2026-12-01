@@ -4,6 +4,8 @@ import PostLayout from '../../layouts/PostLayout.astro';
 import Notebook from '../../components/Notebook.astro';
 import CodeTabs from '../../components/CodeTabs.astro';
 import LiveDemo from '../../components/LiveDemo.astro';
+import TrainingCurve from '../../components/TrainingCurve.astro';
+import TransferTable from '../../components/TransferTable.astro';
 import { getPosts } from '../../lib/posts';
 
 export async function getStaticPaths() {
@@ -16,5 +18,5 @@ const { Content, headings } = await render(post);
 ---
 
 <PostLayout post={post} headings={headings}>
-  <Content components={{ Notebook, CodeTabs, LiveDemo }} />
+  <Content components={{ Notebook, CodeTabs, LiveDemo, TrainingCurve, TransferTable }} />
 </PostLayout>
