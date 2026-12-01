@@ -7,7 +7,7 @@ isbn: "9780262201629"
 cover: ./covers/sample-cover.jpg
 status: reading
 started: 2026-09-01
-topics: [estimation, navigation, statistics]
+topics: [estimation, navigation, statistics-probability]
 recommended: true
 summary: Sample entry. Replace or delete; it only shows in local preview.
 draft: true

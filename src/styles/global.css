@@ -458,6 +458,7 @@ a.tag-type:hover { color: var(--accent); border-color: var(--accent); }
 }
 .site-title { display: inline-flex; align-items: center; gap: 0.6rem; }
 .site-icon { border-radius: 8px; }
+.intro-photo { border-radius: 16%; }
 .intro-head { display: flex; align-items: center; gap: 1.5rem; margin-bottom: 1rem; }
 .intro-head .intro-title { margin: 0; }
 @media (max-width: 520px) { .intro-head { flex-direction: column; align-items: flex-start; gap: 1rem; } }

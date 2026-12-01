@@ -27,7 +27,7 @@ types:
 topics:
   Foundations:
     math: Math
-    statistics: Statistics
+    statistics-probability: Statistics and Probability
     optimization: Optimization
   Core robotics:
     manipulation: Manipulation

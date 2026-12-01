@@ -91,9 +91,9 @@ MuJoCo, PyBullet). Code: `robot-learning` repo.
 
 ## Posts to write
 
-Topics I want to cover: math, statistics, manipulation, control, navigation,
-motion planning, task planning, HRI, and ethics. Sources: classes, paper
-reading, research projects, and books.
+Topics I want to cover: math, statistics and probability, manipulation,
+control, navigation, motion planning, task planning, HRI, and ethics. Sources:
+classes, paper reading, research projects, and books.
 
 - [ ] Course notes: ROB 501 series (the series exists in `series.yaml`). Keep
       homework solutions out of public posts and repos.
