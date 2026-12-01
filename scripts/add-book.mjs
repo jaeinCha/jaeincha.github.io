@@ -118,7 +118,7 @@ const lines = [
   `started: ${today}`,
   '# finished: 2026-01-01',
   '# rating: 4.5             # 0 to 5 in steps of 0.5',
-  '# essential: true',
+  '# recommended: true',
   'topics: [TODO]            # from src/data/taxonomy.yaml',
   '# series: rob501',
   '# summary: One or two sentences shown in the list view.',

@@ -9,6 +9,7 @@
     "preview": "astro preview",
     "check": "astro check",
     "add-book": "node scripts/add-book.mjs",
+    "pdf-cover": "node scripts/pdf-cover.mjs",
     "test:livelab": "node --experimental-strip-types --no-warnings --test src/livelab/*.test.ts"
   },
   "dependencies": {
@@ -38,6 +39,8 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
+    "@napi-rs/canvas": "^1.2.1",
+    "pdfjs-dist": "^6.5.438",
     "typescript": "^6.0.3"
   },
   "overrides": {

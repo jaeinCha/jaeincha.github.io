@@ -119,6 +119,12 @@ const books = defineCollection({
         year: z.number().int().optional(),
         isbn: z.string().optional(),
         link: z.url().optional(),
+        /** The book as a PDF, used only by `npm run pdf-cover` to make a cover. Not shown on the site. */
+        pdf: z
+          .union([z.url(), z.string().regex(/^\/.+\.pdf$/i)], {
+            error: 'pdf should be a URL or a path inside public/ starting with /, like /docs/book.pdf',
+          })
+          .optional(),
         cover: image().optional(),
 
         status: z.enum(['reading', 'finished', 'want-to-read', 'paused'], {

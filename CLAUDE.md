@@ -56,6 +56,7 @@ npm run preview    # serve the build; needed to test search
 npm run check      # astro check (types)
 npm run test:livelab   # demos vs. algorithms/ cases and learning/ policies and physics
 npm run add-book <isbn> [-- --name file-name]   # create a book entry from Open Library
+npm run pdf-cover [book-name]   # cover from page 1 of a book's pdf: (one-time; commit the jpg)
 ```
 
 Before reporting any change as done: `npm run build`, `npm run check`, and

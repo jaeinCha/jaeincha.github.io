@@ -8,6 +8,7 @@ authors: [First Author, Second Author]
 # year: 2020
 # isbn: "9780000000000"
 # link: https://...
+# pdf: https://... or /docs/book.pdf   # then `npm run pdf-cover <name>` makes a cover from page 1
 # cover: ./covers/<name>.jpg   # image file in src/content/books/covers/
 
 status: reading           # reading | finished | want-to-read | paused

@@ -277,6 +277,15 @@ hand. For the cover, save any image into `src/content/books/covers/` and point
 the `cover:` line at it, for example `cover: ./covers/my-book.jpg`. Without a
 cover image, the site draws a plain cover from the title.
 
+**Books that are PDFs** (course notes, free textbooks): add a `pdf:` line with
+the PDF's URL, or a path inside `public/` such as `/docs/book.pdf`. The site
+doesn't link to it; it's only there so you can use the first page as the cover:
+```sh
+npm run pdf-cover rob501-textbook   # or with no name: every book with pdf: and no cover:
+```
+This saves `src/content/books/covers/<name>.jpg` and sets the `cover:` line.
+Commit the image. To redo it, delete the `cover:` line and run it again.
+
 **Linking posts to a book:** add `book: <file-name>` to a post's front matter.
 The post then links to the book, and the book's page lists the post under
 "Related writing".
