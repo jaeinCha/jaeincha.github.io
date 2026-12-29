@@ -71,7 +71,8 @@ rejected, and why. Keep this updated when decisions change.
   download button. Home intro buttons and sidebar links jump to each section.
 - **Sidebar bottom**: social icons (GitHub, Google Scholar, ORCID, LinkedIn,
   Email, RSS), then text links Resume, CV, Index, Source.
-- **Projects page**: the original card grid is the default, with a toggle to
+- **Portfolio page** (renamed from Projects, December 2026; one menu instead of
+  two that overlap, and `/projects/` redirects): the original card grid is the default, with a toggle to
   the list layout; the choice is remembered per visitor.
 
 ## Bookshelf
@@ -118,7 +119,7 @@ Decided in November 2026, before phase 3.
   keys `livelab-<area>`, added to `series.yaml` when an area's first post is
   written. The hub page lists everything, including planned items.
 - **New type `implementation`**, so ~15 small entries don't bury real projects
-  on the Projects page.
+  on the Portfolio page.
 - **One code repo**, `jaeinCha/robotics-algorithms`, a folder per algorithm
   with `python/`, `cpp/`, `cases/`, its own CI (pytest; CMake/ctest with
   sanitizers). Linked to the site as a **git submodule** so posts show code
@@ -144,6 +145,20 @@ Decided in November 2026, before phase 3.
   "at the end, in footer or like below tags"; both were built).
 - `chapter: 3` shows as "Chapter 3"; text such as "Section 2.2" shows as
   written.
+
+## Portfolio and skill map
+
+Decided December 2026.
+
+- **Four projects**: undergraduate thesis, MOMO, Robot Studio (Sprout), and the
+  robot-in-fire term project, each with a browser demo and its PDF when there's
+  a finished one.
+- **Thesis** describes what was built, not model performance (Jaein's request).
+- **Robot in fire** covers the class term project only (Jaein's request).
+  The paper's PDF and the repo aren't linked; whether to add the PDF is
+  undecided (see `TODO.md`).
+- **Skill map** links skills to where they were used, instead of rating them.
+  Skills on the CV with no linked project say so.
 
 ## Simulation and robot learning
 

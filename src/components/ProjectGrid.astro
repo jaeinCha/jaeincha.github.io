@@ -26,10 +26,11 @@ const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 
       </a>
       <div class="project-card-body">
         <p class="project-card-top">
-          <span>{p.data.date.getUTCFullYear()}</span>
+          <span>{p.data.period ?? p.data.date.getUTCFullYear()}</span>
           {p.data.status && <span class="status">{statusLabel[p.data.status]}</span>}
         </p>
         <h3 class="project-card-title"><a href={postUrl(p)}>{p.data.title}</a></h3>
+        {p.data.role && <p class="project-card-series">{p.data.role}</p>}
         <p class="project-card-summary">{p.data.summary}</p>
         {p.data.series && (
           <p class="project-card-series">Part {p.data.seriesPart} of <a href={`/series/${p.data.series}/`}>{SERIES[p.data.series].title}</a></p>
@@ -39,6 +40,7 @@ const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 
         </ul>
         <p class="project-links">
           <a href={postUrl(p)}>Article</a>
+          {p.data.report && <a href={p.data.report.file}>{p.data.report.label}</a>}
           {p.data.demo && <a href={p.data.demo}>Demo</a>}
           {p.data.github && <a href={githubUrl(p.data.github)}>Source</a>}
         </p>

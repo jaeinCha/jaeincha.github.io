@@ -12,18 +12,18 @@
 #   note:          a sentence or two about your time there
 
 Research:
-  - name: O'Kane Lab
+  - name: Aggie Autonomous Robotics Research Group (AARRG)
     organization: Texas A&M University
     role: Undergraduate thesis
-    years: 20XX–20XX
+    years: 2024–2025
     url: ''
-    note: Particle filter localization performance prediction in ROS2 simulation.
-  - name: Medina-Cetina Lab
+    note: Advised by Prof. O'Kane. Particle filter localization performance prediction in ROS2 simulation.
+  - name: Stochastic Geomechanics Laboratory (SGL)
     organization: Texas A&M University
     role: Undergraduate researcher
-    years: 20XX–20XX
+    years: 2022–2024
     url: ''
-    note: DHS-sponsored research on Bayesian network supply chain risk assessment.
+    note: Led by Prof. Medina-Cetina. DHS-sponsored research on Bayesian network supply chain risk assessment.
 
 Education:
   - name: Robotics Department
@@ -35,6 +35,6 @@ Education:
   - name: Computer Engineering
     organization: Texas A&M University
     role: B.S. in Computer Engineering, minors in mathematics and statistics
-    years: 20XX–20XX
+    years: 2021–2025
     url: ''
     note: ''

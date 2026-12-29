@@ -1,0 +1,66 @@
+---
+title: "Predicting Particle Filter Localization Performance"
+date: 2025-05-15
+period: Aug 2024 – May 2025
+role: Undergraduate thesis, Texas A&M University
+summary: "A ROS2 simulator, an automated benchmark over 4,000 maps, and a pipeline of models that estimate how well a robot will localize from the map alone."
+type: project
+topics: [navigation, estimation, learning, ros, simulation]
+status: complete
+thumbnail: ./projects/thumb-thesis.svg
+report: { file: /docs/undergraduate-thesis.pdf, label: Thesis (PDF) }
+---
+
+import LocalizationDemo from '../../components/portfolio/LocalizationDemo.astro';
+
+A robot underwater has no GPS and often can't see far. If all it can sense is
+whether it's above sand or rock, some places are easy to recognize and others
+look the same everywhere. My undergraduate thesis asked whether you can tell
+which is which before sending the robot, using only the map.
+
+I did this work with [Prof. Jason O'Kane](/about/) in the Aggie Autonomous
+Robotics Research Group (AARRG), as an Undergraduate Research Scholar.
+
+<LocalizationDemo />
+
+This is a small browser version of the thesis simulator, with the same motion
+noise, sensor, and particle filter. The drive is a new one made for this page.
+Try 0% rock, then 45%. Then set the start to unknown: with so little to sense,
+the particles often agree on the wrong place.
+
+## What I built
+
+- **A ROS2 simulator.** A robot drives over a 10 × 10 map of sand and rock with
+  10% noise on its velocity. Its only sensor reports the surface underneath it,
+  and is right 80% of the time. I extended a simulator originally written by
+  Prof. O'Kane.
+- **A particle filter** (Monte Carlo localization) that estimates the robot's
+  position from that one sensor, with 1,000 particles.
+- **A performance monitor** that measures how far the particles are, on average,
+  from the true position.
+- **An automated benchmark** that generates maps, launches the simulator and the
+  filter, replays the same drive, records the score, and moves on to the next
+  map. It produced a labeled dataset of 4,000 maps.
+- **A prediction pipeline** that takes a map and estimates the score: a
+  convolutional network that reads the map directly, plus a random forest and a
+  multilayer perceptron that use map features I designed, such as edge density,
+  symmetry, and how often small patterns repeat.
+
+```mermaid
+flowchart LR
+  A[Map generator] --> B[ROS2 simulator]
+  B --> C[Particle filter]
+  C --> D[Performance monitor]
+  D --> E[(4,000 labeled maps)]
+  A --> E
+  E --> F[CNN on the raw map]
+  E --> G[Random forest and MLP on map features]
+```
+
+## The simulator at work
+
+![Four snapshots of the simulator: the particles start in a tight cluster at the robot, stretch out as it drives across the sand and rock map, and gather around it again.](./projects/thesis-simulator.png)
+
+From the thesis: the robot (light blue), its path (dark red), and the particles
+(dark blue) over one drive. The cell under the robot is colored by what the
+sensor reads.

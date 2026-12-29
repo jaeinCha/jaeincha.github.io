@@ -1,0 +1,130 @@
+---
+/**
+ * Interactive skill map: pick a skill to see where it was used, or a piece of
+ * work to see its skills. Data is in src/data/skills.yaml.
+ */
+import { SKILL_GROUPS, WORK } from '../lib/skills';
+import { DEMOS } from '../lib/livelab';
+import { DEMO_AVAILABLE } from '../livelab/demos';
+import { postUrl, type Post } from '../lib/posts';
+
+interface Props {
+  posts: Post[];
+}
+
+const { posts } = Astro.props;
+const work = WORK.map((w) => {
+  if (w.post) return { ...w, url: posts.some((p) => p.id === w.post) ? postUrl(w.post) : undefined };
+  // A LiveLab demo without its submodule has no page to link to.
+  const demo = w.href?.match(/^\/livelab\/([^/]+)\//)?.[1];
+  const missing = demo && (!DEMOS.some((d) => d.key === demo) || DEMO_AVAILABLE[demo] === false);
+  return { ...w, url: missing ? undefined : w.href };
+});
+---
+
+<div class="skillmap" data-skill-map>
+  <svg class="skillmap-lines" aria-hidden="true"></svg>
+  <div class="skillmap-skills">
+    {SKILL_GROUPS.map((g) => (
+      <div role="group" aria-label={g.label}>
+        <h3 class="skillmap-heading">{g.label}</h3>
+        <div class="skillmap-chips">
+          {g.skills.map((s) => <button type="button" class="skillmap-node" data-skill={s} aria-pressed="false">{s}</button>)}
+        </div>
+      </div>
+    ))}
+  </div>
+  <div class="skillmap-work" role="group" aria-label="Where I used them">
+    <h3 class="skillmap-heading">Where I used them</h3>
+    {work.map((w) => (
+      <button type="button" class="skillmap-node" data-work={w.title} data-skills={JSON.stringify(w.skills)} data-url={w.url} aria-pressed="false">
+        <span>{w.title}</span><span class="skillmap-when">{w.when}</span>
+      </button>
+    ))}
+  </div>
+  <p class="skillmap-detail" aria-live="polite"><span data-detail>Pick a skill to see where I used it, or a project to see what went into it.</span> <a data-link hidden></a></p>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-skill-map]').forEach((root) => {
+    const svg = root.querySelector<SVGSVGElement>('.skillmap-lines')!;
+    const detail = root.querySelector<HTMLElement>('[data-detail]')!;
+    const link = root.querySelector<HTMLAnchorElement>('[data-link]')!;
+    const nodes = [...root.querySelectorAll<HTMLButtonElement>('.skillmap-node')];
+    const skillNodes = new Map(nodes.filter((n) => n.dataset.skill).map((n) => [n.dataset.skill!, n]));
+    const intro = detail.textContent!;
+
+    const links = nodes
+      .filter((n) => n.dataset.work)
+      .flatMap((to) => (JSON.parse(to.dataset.skills!) as string[]).map((s) => ({ from: skillNodes.get(s)!, to })))
+      .map((l) => {
+        const line = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+        svg.append(line);
+        return { ...l, line };
+      });
+
+    function layout() {
+      const box = root.getBoundingClientRect();
+      svg.setAttribute('viewBox', `0 0 ${box.width} ${box.height}`);
+      for (const { from, to, line } of links) {
+        const a = from.getBoundingClientRect();
+        const b = to.getBoundingClientRect();
+        const x1 = a.right - box.left;
+        const y1 = a.top + a.height / 2 - box.top;
+        const x2 = b.left - box.left;
+        const y2 = b.top + b.height / 2 - box.top;
+        const bend = Math.max(30, (x2 - x1) / 2);
+        line.setAttribute('d', `M${x1},${y1}C${x1 + bend},${y1} ${x2 - bend},${y2} ${x2},${y2}`);
+      }
+    }
+
+    let pinned: HTMLButtonElement | null = null;
+
+    function show(node: HTMLButtonElement | null) {
+      const near = new Set<HTMLElement>();
+      for (const l of links) {
+        const on = l.from === node || l.to === node;
+        l.line.classList.toggle('is-on', on);
+        if (on) near.add(l.from === node ? l.to : l.from);
+      }
+      root.classList.toggle('has-active', Boolean(node));
+      for (const n of nodes) {
+        n.classList.toggle('is-active', n === node);
+        n.classList.toggle('is-near', near.has(n));
+      }
+    }
+
+    function describe(node: HTMLButtonElement | null) {
+      const count = links.filter((l) => l.from === node).length;
+      detail.textContent = !node
+        ? intro
+        : node.dataset.work
+          ? `${node.dataset.work}: ${(JSON.parse(node.dataset.skills!) as string[]).join(', ')}.`
+          : count
+            ? `${node.dataset.skill}: used in ${count === 1 ? '1 place' : `${count} places`}.`
+            : `${node.dataset.skill}: on my CV, without a project linked here yet.`;
+      link.hidden = !node?.dataset.url;
+      if (node?.dataset.url) {
+        link.href = node.dataset.url;
+        link.textContent = 'See the project';
+        link.setAttribute('aria-label', `See the project: ${node.dataset.work}`);
+      }
+    }
+
+    const pin = (node: HTMLButtonElement | null) => {
+      pinned = node;
+      nodes.forEach((n) => n.setAttribute('aria-pressed', String(n === node)));
+      show(node);
+      describe(node);
+    };
+    for (const n of nodes) {
+      n.addEventListener('click', () => pin(pinned === n ? null : n));
+      // Hovering previews the connections; clicking keeps them.
+      n.addEventListener('pointerenter', (e) => e.pointerType === 'mouse' && show(n));
+      n.addEventListener('pointerleave', () => show(pinned));
+    }
+    root.addEventListener('keydown', (e) => e.key === 'Escape' && pin(null));
+    new ResizeObserver(layout).observe(root);
+    document.fonts?.ready.then(layout);
+  });
+</script>

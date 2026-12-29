@@ -41,10 +41,10 @@ export const PROFILE = {
   ],
 };
 
-/** Home-page timeline, oldest first. Fill in the years. */
+/** Home-page timeline, oldest first. */
 export const TIMELINE: { when: string; what: string; href?: string }[] = [
-  { when: '20XX–20XX', what: 'B.S. in Computer Engineering, Texas A&M University' },
-  { when: '20XX–2026', what: 'Firmware engineer, IBM' },
+  { when: '2021–2025', what: 'B.S. in Computer Engineering, Texas A&M University' },
+  { when: '2025–2026', what: 'Firmware engineer, IBM' },
   { when: '2026–', what: 'M.S. in Robotics, University of Michigan' },
 ];
 

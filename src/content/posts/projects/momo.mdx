@@ -1,0 +1,60 @@
+---
+title: "MOMO: An Embodied Study Companion"
+date: 2026-11-23
+period: Fall 2026
+role: Team project, ROB 599 Design for Human-Robot Interaction
+summary: "A small desk robot that tutors by talking, gesturing, and drawing on its screen. I built the screen and connected it to the language model."
+type: project
+topics: [hri, learning]
+status: complete
+thumbnail: ./thumb-momo.svg
+github: raunika/ROB599_Design_HRI_Project_Umich
+---
+
+import MomoDemo from '../../../components/portfolio/MomoDemo.astro';
+
+MOMO is a desktop robot that keeps you company while you study. It explains an
+idea, asks what you think, gives a hint when you're stuck, and backs it up with
+gestures and pictures. Four of us designed and built it for ROB 599, Design for
+Human-Robot Interaction, at the University of Michigan.
+
+<MomoDemo />
+
+## My part
+
+I built MOMO's screen and connected it to the rest of the system.
+
+- **The display.** A touchscreen interface that shows the lesson topic, whether
+  MOMO is listening, thinking, or talking, and a tap-to-talk button.
+- **Captions** timed to MOMO's voice, which can be turned off.
+- **Lesson figures.** A set of ready-made drawings for the lesson on how the body
+  keeps its temperature steady. The language model picks one when it would help
+  the explanation, and the screen draws it.
+- **The connection to the language model.** Each reply carries the topic and
+  figure along with the words and gestures, so the screen follows the
+  conversation.
+
+## How it works
+
+```mermaid
+flowchart LR
+  A["Hey MOMO, or a tap"] --> B[Speech to text]
+  B --> C[Language model]
+  C --> D[Voice]
+  C --> E[Gestures]
+  C --> F[Topic and figure]
+  D --> G[Captions]
+  F --> H[Screen]
+  G --> H
+```
+
+Everything runs locally on a laptop, with no cloud services: Whisper for speech
+recognition, Qwen as the language model, and Kokoro for the voice.
+
+## Designing it with people
+
+The team started by asking learners how they study and where they get stuck, then
+sketched storyboards and went through several versions of the head and body. We
+tried the conversation alone first, then the full robot. In that first round, one
+participant wanted pictures to support the explanations, and another preferred
+analogies to a long string of questions.

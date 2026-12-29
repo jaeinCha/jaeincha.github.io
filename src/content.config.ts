@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { TYPE_KEYS, TOPIC_KEYS, SERIES_KEYS } from './lib/taxonomy';
 import { DEMO_KEYS } from './lib/livelab';
+import { publicFileExists } from './lib/site-files';
 
 const allowed = (keys: readonly string[]) => `Allowed values: ${keys.join(', ')}`;
 const topic = z.enum(TOPIC_KEYS, {
@@ -83,6 +84,20 @@ const posts = defineCollection({
         book: reference('books').optional(),
 
         status: z.enum(['in-progress', 'complete']).optional(),
+        /** Projects: when the work happened, e.g. "Aug 2024 – May 2025". Shown instead of the date. */
+        period: z.string().optional(),
+        /** Projects: the course, lab, or role it was part of. */
+        role: z.string().optional(),
+        /** Projects: a report or paper as a PDF in public/. */
+        report: z
+          .object({
+            file: z.string().refine((f) => f.startsWith('/') && publicFileExists(f), {
+              message: 'report.file should be a file in public/, starting with /, like /docs/thesis.pdf',
+            }),
+            label: z.string().default('Report (PDF)'),
+          })
+          .strict()
+          .optional(),
         thumbnail: image().optional(),
         /** Drafts show up in `npm run dev` but are left out of the published site. */
         draft: z.boolean().default(false),
@@ -99,7 +114,9 @@ const posts = defineCollection({
         }
         if (post.series && post.seriesPart === undefined) issue('seriesPart', 'Posts in a series need a seriesPart number.');
         if (post.seriesPart !== undefined && !post.series) issue('series', 'seriesPart is set, but series is missing.');
-        if (post.status && post.type !== 'project') issue('status', 'status only applies to posts with type: project.');
+        for (const field of ['status', 'period', 'role', 'report'] as const) {
+          if (post[field] && post.type !== 'project') issue(field, `${field} only applies to posts with type: project.`);
+        }
       })
       .transform((post) => ({
         ...post,

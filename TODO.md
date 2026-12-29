@@ -15,8 +15,7 @@ Jaein's running list for the site. Check items off as they're done
       `src/data/site.ts` (README → Comments).
 - [ ] Fill in Google Scholar, ORCID, LinkedIn, and Email links in
       `src/data/site.ts`.
-- [ ] `src/data/affiliations.yaml`: years, links, and notes; check the lab and
-      department names; decide whether to add a `Work:` section (IBM,
+- [ ] `src/data/affiliations.yaml`: links and remaining notes; decide whether to add a `Work:` section (IBM,
       internships).
 - [ ] Add `public/docs/resume.pdf` and `public/docs/cv.pdf`.
 - [ ] Check the live site after the next deploy: comments, search, notebook
@@ -31,7 +30,7 @@ Jaein's running list for the site. Check items off as they're done
       `public/images/profile.jpg` is the photo on the home page. Until they're
       added, my initials show instead.
 - [ ] **Timeline.** Debating whether to keep the Timeline section on the home
-      page. If kept, fill in the years in `src/data/site.ts`.
+      page. The years are filled in from my CV.
 - [ ] **Heading.** The home page heading is "Jaein Cha" for now, until I come
       up with a better idea.
 - [ ] Rewrite the draft bio in `src/data/site.ts`.
@@ -98,9 +97,13 @@ classes, paper reading, research projects, and books.
 - [ ] Course notes: ROB 501 series (the series exists in `series.yaml`). Keep
       homework solutions out of public posts and repos.
 - [ ] Paper reviews of papers I read.
-- [ ] Research project: replace the placeholder text in
-      `src/content/posts/pf-localization-prediction.md` (undergraduate thesis),
-      and add its GitHub repo once it's public.
+- [x] Undergraduate thesis post, with a demo and the PDF.
+  - [ ] Add its GitHub repo once it's public.
+- [ ] Check the four portfolio posts and `src/data/skills.yaml`.
+- [ ] Clear the Robot Studio post with the lab before publishing it.
+- [ ] Robot in a fire: decide whether to put the term paper PDF on the page
+      (`report:` in the post). It isn't in the repo yet.
+- [ ] MOMO: add the final report PDF (`report:` in the post) once it's finished.
 - [ ] Journal entries.
 - [ ] Delete the sample posts (files named `sample-*`) once real posts exist.
 

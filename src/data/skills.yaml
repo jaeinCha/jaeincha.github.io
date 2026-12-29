@@ -1,0 +1,92 @@
+# Skill map on the home page, based on the CV.
+#
+# skills: groups of skills, in the order shown.
+# work:   where they were used. For each entry:
+#   title:  name shown on the map (required)
+#   when:   dates
+#   post:   a post to link to, by its path under src/content/posts without the
+#           extension. Drafts aren't linked on the live site.
+#   href:   any other page to link to, instead of post
+#   skills: skills used, written exactly as in the groups (the build checks)
+#
+# A skill that no work entry uses still shows, as "on my CV".
+
+skills:
+  Robotics:
+    - ROS2
+    - Localization
+    - Human-robot interaction
+    - MuJoCo
+    - PyBullet
+    - Isaac Lab
+  Programming:
+    - Python
+    - C++
+    - C
+    - JavaScript
+    - SQL
+    - R
+    - MATLAB
+    - Linux shell
+    - ARMv8 assembly
+    - HTML and CSS
+  Machine learning and data:
+    - Machine learning
+    - Reinforcement learning
+    - Vision-language models
+    - Scikit-learn
+    - TensorFlow and Keras
+    - PyTorch
+    - Bayesian networks
+    - Stochastic modeling
+    - Data analysis
+    - Dashboards
+  Hardware and embedded:
+    - Embedded systems
+    - Firmware
+    - PCB design (Altium)
+    - Circuit simulation
+    - Digital design
+    - Verilog
+    - FPGA
+
+work:
+  - title: "Robot Studio: Project Sprout"
+    when: 2026–
+    post: projects/robot-studio-sprout
+    skills: [Python, ROS2, Human-robot interaction, Vision-language models]
+  - title: Robot in a fire
+    when: 2026
+    post: projects/robot-in-fire
+    skills: [Python, Stochastic modeling, Data analysis]
+  - title: MOMO study companion
+    when: 2026
+    post: projects/momo
+    skills: [Python, Human-robot interaction]
+  - title: PPO from scratch
+    when: 2026
+    href: /livelab/ppo/
+    skills: [Python, Reinforcement learning, Machine learning, MuJoCo, PyBullet]
+  - title: A* search
+    when: 2026
+    href: /livelab/astar/
+    skills: [Python, C++]
+  - title: IBM, firmware engineer
+    when: 2025–2026
+    skills: [Firmware, Python]
+  - title: Undergraduate thesis
+    when: 2024–2025
+    post: pf-localization-prediction
+    skills: [Python, ROS2, Localization, Machine learning, Scikit-learn, TensorFlow and Keras, Data analysis]
+  - title: Solar battery pack capstone
+    when: 2024–2025
+    skills: [C, Embedded systems, Firmware, PCB design (Altium)]
+  - title: Samsung Austin Semiconductor, intern
+    when: 2023–2025
+    skills: [Python, SQL, JavaScript, Data analysis, Dashboards]
+  - title: Stochastic Geomechanics Laboratory
+    when: 2022–2024
+    skills: [Bayesian networks, Machine learning, Data analysis, Dashboards]
+  - title: Single-cycle CPU
+    when: 2023
+    skills: [Verilog, Digital design]

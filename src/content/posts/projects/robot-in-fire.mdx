@@ -1,0 +1,69 @@
+---
+title: "How Long Can a Robot Stay in a Fire?"
+date: 2026-12-11
+period: Fall 2026
+role: Term project, NERS 590, University of Michigan
+summary: "A stochastic model of a ground robot heating up in a fire. It gives the odds of overheating over time instead of a single failure time."
+type: project
+topics: [math, statistics-probability, simulation]
+status: complete
+thumbnail: ./thumb-fire.svg
+---
+
+import FireDemo from '../../../components/portfolio/FireDemo.astro';
+
+A firefighting robot fails when its electronics overheat. The usual estimate of
+how long it can stay inside assumes steady heat and gives one number. Real fires
+flicker and surge. For my term project in NERS 590, a course on stochastic
+differential equations, I modeled the heat as a random process and asked how
+much that changes the answer.
+
+<FireDemo />
+
+## The model
+
+The robot has two temperatures: its outer shell $T_s$ and its electronics $T_e$.
+The fire's heat is an average $\bar q$ plus a fluctuation $\eta$ that follows an
+Ornstein–Uhlenbeck process, which has a strength $\sigma$ and a memory
+$\tau_\eta$:
+
+$$
+\begin{aligned}
+C_s\, dT_s &= \left[A_s(\bar q + \eta) - \tfrac{T_s - T_e}{R} - hA_s(T_s - T_g)\right] dt \\
+C_e\, dT_e &= \left[\tfrac{T_s - T_e}{R} + P_\text{int}\right] dt \\
+d\eta &= -\tfrac{\eta}{\tau_\eta}\, dt + \sigma\sqrt{\tfrac{2}{\tau_\eta}}\, dW_t
+\end{aligned}
+$$
+
+The robot fails the first time $T_e$ reaches 52 °C. The heat levels come from
+published measurements in firefighter training fires. The fluctuation's memory
+hasn't been measured, so I swept it from one second to one hour.
+
+## What I did
+
+- Simulated 10,000 missions per setting with the Euler–Maruyama method.
+- Checked the simulation against the model's exact Gaussian solution, the
+  steady-heat case, the noise process alone, and the expected convergence rate.
+- Mapped the risk over the strength and memory of the fluctuations.
+
+## What came out
+
+- **The steady-heat estimate is a coin flip.** At 12.4 minutes for this robot,
+  about half the simulated missions have already failed.
+- **Slow changes are the danger.** The robot's own mass smooths out quick
+  flicker, but a surge that lasts gets through to the electronics.
+
+| Fluctuations last | Spread of failure times | 95% survive until |
+|---|---|---|
+| 1 second | 0.12 min | 12.2 min |
+| 30 seconds | 0.66 min | 11.4 min |
+| 1 hour | 2.61 min | 10.0 min |
+
+In the worst case I tested, the robot has to come back 25.8% earlier than the
+steady-heat estimate for a 95% chance of surviving.
+
+## Limits
+
+Several of the robot's thermal properties are assumed, so the exact minutes are
+illustrative. The model also lets the heat dip below zero now and then, and it
+misses the rare, very large spikes seen in real measurements.

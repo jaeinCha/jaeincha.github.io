@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import Tags from '../components/Tags.astro';
 import Avatar from '../components/Avatar.astro';
 import ProjectList from '../components/ProjectList.astro';
+import SkillMap from '../components/SkillMap.astro';
 import SeriesCards from '../components/SeriesCards.astro';
 import BookCover from '../components/BookCover.astro';
 import { FILES, PROFILE, SITE, TIMELINE } from '../data/site';
@@ -51,6 +52,11 @@ const docs = [
     </ol>
   </section>
 
+  <section class="home-section" aria-labelledby="skills-heading">
+    <h2 id="skills-heading" class="section-title">Skill map</h2>
+    <SkillMap posts={posts} />
+  </section>
+
   <section class="home-section" aria-labelledby="recent-heading">
     <div class="section-head">
       <h2 id="recent-heading" class="section-title">Recent posts</h2>
@@ -78,8 +84,8 @@ const docs = [
   {projects.length > 0 && (
     <section class="home-section" aria-labelledby="projects-heading">
       <div class="section-head">
-        <h2 id="projects-heading" class="section-title">Projects</h2>
-        <a class="section-more" href="/projects/">All projects</a>
+        <h2 id="projects-heading" class="section-title">Portfolio</h2>
+        <a class="section-more" href="/portfolio/">All projects</a>
       </div>
       <ProjectList projects={projects} />
     </section>

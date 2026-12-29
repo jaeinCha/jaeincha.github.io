@@ -1,0 +1,219 @@
+---
+/** Thesis simulator in the browser. The simulation is in src/portfolio/mcl.ts. */
+---
+
+<figure class="livelab-embed" data-pagefind-ignore>
+  <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: localization on a sand and rock map</span></figcaption>
+  <div class="lab pf-demo" data-localization-demo>
+    <div class="lab-toolbar">
+      <div class="lab-group" role="group" aria-label="Simulation">
+        <button type="button" class="lab-button lab-primary" data-action="run">Run</button>
+        <button type="button" class="lab-button" data-action="reset">Reset</button>
+        <label class="lab-field"><span>Robot's start</span>
+          <select data-control="start"><option value="known">Known</option><option value="unknown">Unknown</option></select>
+        </label>
+      </div>
+      <div class="lab-group" role="group" aria-label="Map">
+        <label class="lab-field"><span>Rock <output data-rock>45%</output></span>
+          <input type="range" min="0" max="100" step="5" value="45" data-control="rock" />
+        </label>
+        <button type="button" class="lab-button" data-action="map">New map</button>
+      </div>
+    </div>
+    <div class="pf-split">
+      <canvas class="lab-canvas" data-map role="img" aria-label="Map with the robot and its particles"></canvas>
+      <div class="pf-side">
+        <p class="pf-figure"><output data-distance>0.00</output> m</p>
+        <p class="lab-hint">Average distance from the particles to the robot. Lower means the filter knows better where the robot is.</p>
+        <canvas data-plot role="img" aria-label="Average particle distance over time"></canvas>
+        <p class="lab-hint" data-sensor></p>
+      </div>
+    </div>
+    <p class="lab-status" aria-live="polite" data-status></p>
+    <ul class="lab-legend" aria-label="Legend">
+      <li><span class="lab-swatch" style="background: var(--pf-sand)"></span>Sand</li>
+      <li><span class="lab-swatch" style="background: var(--pf-rock)"></span>Rock</li>
+      <li><span class="lab-swatch" style="background: var(--pf-mark)"></span>Robot and its path</li>
+      <li><span class="lab-swatch" style="background: var(--accent)"></span>Particles (1,000)</li>
+    </ul>
+    <p class="lab-hint">Click cells to switch them between sand and rock, then run the same drive again.</p>
+  </div>
+</figure>
+
+<script>
+  import { DRIVE_STEPS, Localization, SIZE, STEP, randomMap } from '../../portfolio/mcl';
+  import { colorReader, fitCanvas, redrawOn } from '../../portfolio/canvas';
+  import { makeRng } from '../../portfolio/random';
+
+  const PARTICLES = 1000;
+  const STEPS_PER_FRAME = 1;
+
+  document.querySelectorAll<HTMLElement>('[data-localization-demo]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const mapCanvas = q<HTMLCanvasElement>('[data-map]');
+    const plotCanvas = q<HTMLCanvasElement>('[data-plot]');
+    const runButton = q<HTMLButtonElement>('[data-action="run"]');
+    const startSelect = q<HTMLSelectElement>('[data-control="start"]');
+    const rockInput = q<HTMLInputElement>('[data-control="rock"]');
+    const color = colorReader(root);
+
+    let seed = 7;
+    let map = randomMap(0.45, makeRng(seed));
+    let sim: Localization;
+    let running = false;
+    let frame = 0;
+    let cell = 30;
+
+    function reset() {
+      running = false;
+      cancelAnimationFrame(frame);
+      sim = new Localization(map, PARTICLES, startSelect.value as 'known' | 'unknown', ++seed);
+      draw();
+    }
+
+    function draw() {
+      const split = q<HTMLElement>('.pf-split');
+      const width = Math.min(400, split.clientWidth);
+      if (!width) return;
+      cell = width / SIZE;
+      const ctx = fitCanvas(mapCanvas, width, width);
+      const X = (x: number) => (x + SIZE / 2) * cell;
+      const Y = (y: number) => width - (y + SIZE / 2) * cell;
+      const sand = color('--pf-sand');
+      const rock = color('--pf-rock');
+      ctx.fillStyle = color('--lab-grid');
+      ctx.fillRect(0, 0, width, width);
+      map.forEach((v, i) => {
+        ctx.fillStyle = v ? rock : sand;
+        ctx.fillRect((i % SIZE) * cell + 0.5, width - (Math.floor(i / SIZE) + 1) * cell + 0.5, cell - 1, cell - 1);
+      });
+
+      ctx.strokeStyle = ctx.fillStyle = color('--pf-mark');
+      ctx.lineWidth = 3;
+      ctx.lineJoin = 'round';
+      ctx.beginPath();
+      sim.path.forEach(([x, y], i) => (i ? ctx.lineTo(X(x), Y(y)) : ctx.moveTo(X(x), Y(y))));
+      ctx.stroke();
+
+      ctx.strokeStyle = color('--accent');
+      ctx.lineWidth = 1.25;
+      ctx.globalAlpha = 0.55;
+      ctx.beginPath();
+      for (let i = 0; i < sim.n; i++) {
+        const x = X(sim.px[i]);
+        const y = Y(sim.py[i]);
+        ctx.moveTo(x, y);
+        ctx.lineTo(x + Math.cos(sim.pt[i]) * 7, y - Math.sin(sim.pt[i]) * 7);
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      const { x, y, theta } = sim.robot;
+      ctx.strokeStyle = color('--pf-mark');
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(X(x), Y(y), cell * 0.4, 0, 2 * Math.PI);
+      ctx.moveTo(X(x), Y(y));
+      ctx.lineTo(X(x) + Math.cos(theta) * cell * 0.4, Y(y) - Math.sin(theta) * cell * 0.4);
+      ctx.stroke();
+
+      drawPlot();
+      q('[data-distance]').textContent = sim.averageDistance().toFixed(2);
+      q('[data-sensor]').textContent = `Sensor reads: ${sim.reading ? 'rock' : 'sand'} (right 80% of the time)`;
+      runButton.textContent = running ? 'Pause' : sim.done ? 'Run again' : sim.step ? 'Resume' : 'Run';
+    }
+
+    function drawPlot() {
+      const width = plotCanvas.parentElement!.clientWidth;
+      const height = 120;
+      const ctx = fitCanvas(plotCanvas, width, height);
+      const top = 6;
+      const bottom = height - 18;
+      const left = 26;
+      const max = Math.max(1, Math.ceil(Math.max(...sim.history)));
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.fillStyle = color('--muted');
+      ctx.strokeStyle = color('--border');
+      ctx.textAlign = 'right';
+      ctx.textBaseline = 'middle';
+      for (const v of [0, max]) {
+        const y = bottom - (v / max) * (bottom - top);
+        ctx.beginPath();
+        ctx.moveTo(left, y);
+        ctx.lineTo(width, y);
+        ctx.stroke();
+        ctx.fillText(`${v} m`, left - 3, y);
+      }
+      ctx.fillText(`${Math.round(DRIVE_STEPS * STEP)} s`, width, height - 7);
+      ctx.strokeStyle = color('--accent');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      sim.history.forEach((v, i) => {
+        const x = left + (i / DRIVE_STEPS) * (width - left);
+        const y = bottom - (v / max) * (bottom - top);
+        if (i) ctx.lineTo(x, y);
+        else ctx.moveTo(x, y);
+      });
+      ctx.stroke();
+    }
+
+    function status() {
+      const d = sim.averageDistance();
+      q('[data-status]').textContent = running
+        ? 'Driving. Particles are resampled every 5 seconds.'
+        : sim.done
+          ? d < 1
+            ? 'Done. The particles stayed close to the robot on this map.'
+            : 'Done. The particles settled in the wrong place: other parts of the map produced similar readings.'
+          : sim.step
+            ? 'Paused.'
+            : 'Press Run to drive the robot around the map.';
+    }
+
+    function loop() {
+      for (let i = 0; i < STEPS_PER_FRAME; i++) sim.advance();
+      if (sim.done) running = false;
+      draw();
+      if (running) frame = requestAnimationFrame(loop);
+      else status();
+    }
+
+    runButton.addEventListener('click', () => {
+      if (running) {
+        running = false;
+        cancelAnimationFrame(frame);
+        draw();
+      } else {
+        if (sim.done) reset();
+        running = true;
+        frame = requestAnimationFrame(loop);
+      }
+      status();
+    });
+    const restart = () => {
+      reset();
+      status();
+    };
+    q('[data-action="reset"]').addEventListener('click', restart);
+    startSelect.addEventListener('change', restart);
+    const newMap = () => {
+      q('[data-rock]').textContent = `${rockInput.value}%`;
+      map = randomMap(Number(rockInput.value) / 100, makeRng(++seed * 101));
+      restart();
+    };
+    rockInput.addEventListener('input', newMap);
+    q('[data-action="map"]').addEventListener('click', newMap);
+    mapCanvas.addEventListener('click', (e) => {
+      const box = mapCanvas.getBoundingClientRect();
+      const c = Math.floor((e.clientX - box.left) / cell);
+      const r = SIZE - 1 - Math.floor((e.clientY - box.top) / cell);
+      if (c < 0 || c >= SIZE || r < 0 || r >= SIZE) return;
+      map = map.slice();
+      map[r * SIZE + c] ^= 1;
+      restart();
+    });
+
+    restart();
+    redrawOn(q<HTMLElement>('.pf-split'), draw);
+  });
+</script>

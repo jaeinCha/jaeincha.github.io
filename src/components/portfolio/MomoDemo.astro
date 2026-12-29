@@ -1,0 +1,171 @@
+---
+/**
+ * MOMO's screen and gestures. The lines, screen states, and lesson figures come
+ * from the display's own demo mode; nothing here runs a language model.
+ */
+import figures from '../../portfolio/momo-figures.json';
+
+type Shape = any[];
+const curve = (pts: number[][]) => pts.map((p, i) => `${i ? 'L' : 'M'}${p[0]},${p[1]}`).join('');
+const anchor = (a: string) => (a === 'w' ? 'start' : a === 'e' ? 'end' : 'middle');
+const gestures = ['Wave', 'Blink', 'Nod', 'Tilt left', 'Tilt right', 'Both arms up', 'One arm, then the other', 'Right arm', 'Left arm', 'Shake head'];
+---
+
+<figure class="livelab-embed" data-pagefind-ignore>
+  <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: a scripted lesson with MOMO</span></figcaption>
+  <div class="lab pf-demo" data-momo-demo>
+    <div class="momo-stage">
+      <div class="momo-screen" data-state="waiting">
+        <p class="momo-title" data-title>Let's learn!</p>
+        <p class="momo-subtitle" data-subtitle>Ask MOMO a question to start</p>
+        <div class="momo-middle">
+          {Object.entries(figures as Record<string, Shape[]>).map(([key, shapes]) => (
+            <svg class="momo-figure" data-figure={key} viewBox="0 0 536 560" role="img" aria-label={`Lesson figure: ${key.replace('_', ' ')}`} {...{ hidden: true }}>
+              <defs>
+                <marker id={`momo-arrow-${key}`} viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="context-stroke" /></marker>
+              </defs>
+              {shapes.map((s) =>
+                s[0] === 'rect' ? <rect x={s[1]} y={Math.min(s[2], s[4])} width={s[3] - s[1]} height={Math.abs(s[4] - s[2])} rx={Math.min(s[5], Math.abs(s[4] - s[2]) / 2)} fill={s[6] || 'none'} stroke={s[7] || 'none'} stroke-width={s[8]} />
+                : s[0] === 'oval' ? <ellipse cx={(s[1] + s[3]) / 2} cy={(s[2] + s[4]) / 2} rx={(s[3] - s[1]) / 2} ry={(s[4] - s[2]) / 2} fill={s[5] || 'none'} stroke={s[6] || 'none'} stroke-width={s[7]} />
+                : s[0] === 'poly' ? <path d={`${curve(s[1])}Z`} fill={s[2]} />
+                : s[0] === 'line' ? <path d={curve(s[1])} fill="none" stroke={s[2]} stroke-width={s[3]} stroke-linecap="round" stroke-linejoin="round" stroke-dasharray={s[5]?.join(' ')} marker-end={s[4] ? `url(#momo-arrow-${key})` : undefined} marker-start={s[4] === 'both' ? `url(#momo-arrow-${key})` : undefined} />
+                : <text x={s[1]} y={s[2]} font-size={s[4]} font-weight={s[5] ? 700 : 400} fill={s[6]} text-anchor={anchor(s[7])} dominant-baseline="central">{s[3]}</text>
+              )}
+            </svg>
+          ))}
+          <span class="momo-icon" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <p class="momo-status" data-hint>Tap the button to talk.</p>
+        <p class="momo-caption" aria-live="polite" data-caption></p>
+        <button type="button" class="momo-talk" data-action="talk">Tap to talk</button>
+      </div>
+
+      <div class="momo-side">
+        <svg class="momo-robot" viewBox="0 0 240 270" role="img" aria-label="Drawing of MOMO, a small desk robot with a screen on its body">
+          <g data-part="left"><path d="M72 150 Q30 165 34 214 Q36 226 48 220 Q60 180 82 176Z" fill="#8fc4b7" /></g>
+          <g data-part="right"><path d="M168 150 Q210 165 206 214 Q204 226 192 220 Q180 180 158 176Z" fill="#8fc4b7" /></g>
+          <path d="M76 142 Q120 122 164 142 Q190 200 182 250 Q120 268 58 250 Q50 200 76 142Z" fill="#b9ded4" />
+          <rect x="86" y="164" width="68" height="70" rx="7" fill="#3d3524" /><rect x="91" y="169" width="58" height="60" rx="4" fill="#fff6c7" />
+          <rect x="108" y="116" width="24" height="26" rx="6" fill="#7d8f98" />
+          <g data-part="head">
+            <path d="M88 44 L78 8M152 44 L162 8" stroke="#8fc4b7" stroke-width="6" stroke-linecap="round" />
+            <circle cx="50" cy="80" r="11" fill="#8fc4b7" /><circle cx="190" cy="80" r="11" fill="#8fc4b7" />
+            <rect x="52" y="40" width="136" height="82" rx="26" fill="#b9ded4" />
+            <circle cx="92" cy="78" r="22" fill="#fff" /><circle cx="148" cy="78" r="22" fill="#fff" />
+            <circle cx="94" cy="79" r="13" fill="#24459b" /><circle cx="146" cy="79" r="13" fill="#24459b" />
+            <circle cx="94" cy="79" r="6" fill="#10151d" /><circle cx="146" cy="79" r="6" fill="#10151d" />
+            <circle cx="98" cy="74" r="3" fill="#fff" /><circle cx="150" cy="74" r="3" fill="#fff" />
+            <g data-part="lids"><circle cx="92" cy="78" r="23" fill="#9fcfc3" /><circle cx="148" cy="78" r="23" fill="#9fcfc3" /></g>
+            <path d="M112 108 Q120 115 128 108" fill="none" stroke="#7a5a4c" stroke-width="3" stroke-linecap="round" />
+          </g>
+        </svg>
+        <div class="momo-gestures" role="group" aria-label="Gestures">
+          {gestures.map((g, i) => <button type="button" class="lab-button" data-gesture={i + 1}>{g}</button>)}
+        </div>
+      </div>
+    </div>
+    <p class="lab-hint">The lines are a fixed script from the display's test mode, not a live language model, and the robot is a drawing. Which gesture goes with which line is chosen for this page.</p>
+  </div>
+</figure>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-momo-demo]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const screen = q<HTMLElement>('.momo-screen');
+    const talk = q<HTMLButtonElement>('[data-action="talk"]');
+    const caption = q('[data-caption]');
+    const calm = matchMedia('(prefers-reduced-motion: reduce)');
+    const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
+
+    const TURNS = [
+      { say: 'Hi, nice to meet you! What would you like to learn about today?', gestures: [1] },
+      {
+        say: "Good question. Think about the last time you ran up a flight of stairs. Your body heated up, but your temperature didn't keep climbing. What do you think your body did to stop it?",
+        topic: 'Homeostasis', sub: 'Keeping body temperature steady', figure: 'set_point', gestures: [3, 4],
+      },
+      {
+        say: 'Exactly, you started sweating. When sweat evaporates, it carries heat away from your skin, a bit like a radiator cooling an engine.',
+        topic: 'Homeostasis', sub: 'Keeping body temperature steady', figure: 'cooling_down', gestures: [6, 8],
+      },
+      {
+        say: "Here's the whole loop. Receptors notice the change, the hypothalamus decides, and the sweat glands act to bring you back to 37 degrees.",
+        topic: 'Negative Feedback', sub: 'Receptors, control centre, effectors', figure: 'feedback_loop', gestures: [9, 7],
+      },
+    ];
+    const HINT: Record<string, string> = {
+      waiting: 'Tap the button to talk.',
+      listening: "I'm listening. Just pause when you're done.",
+      transcribing: 'Listening back…',
+      thinking: 'Thinking…',
+      preparing: 'Getting ready to answer…',
+      speaking: '',
+    };
+    const BUTTON: Record<string, string> = { waiting: 'Tap to talk', listening: 'Listening…', speaking: 'MOMO is talking' };
+
+    // ----- Gestures: rotations in degrees around each part's joint -----
+    const turn = (part: string, degrees: number[], ms = 900, delay = 0) =>
+      q(`[data-part="${part}"]`).animate(degrees.map((d) => ({ transform: `rotate(${d}deg)` })), { duration: calm.matches ? 1 : ms, delay: calm.matches ? 0 : delay, easing: 'ease-in-out' }).finished;
+    const shift = (frames: string[], ms: number) =>
+      q('[data-part="head"]').animate(frames.map((transform) => ({ transform })), { duration: calm.matches ? 1 : ms, easing: 'ease-in-out' }).finished;
+    const GESTURES: Record<number, () => Promise<unknown>> = {
+      1: () => turn('right', [0, -120, -90, -120, -90, -120, 0], 1800),
+      2: () => q('[data-part="lids"]').animate([{ transform: 'scaleY(0)' }, { transform: 'scaleY(1)' }, { transform: 'scaleY(0)' }], { duration: calm.matches ? 1 : 260 }).finished,
+      3: () => shift(['translateY(0)', 'translateY(9px)', 'translateY(0)', 'translateY(9px)', 'translateY(0)'], 900),
+      4: () => turn('head', [0, -13, -13, 0], 1300),
+      5: () => turn('head', [0, 13, 13, 0], 1300),
+      6: () => Promise.all([turn('left', [0, 115, 115, 0], 1300), turn('right', [0, -115, -115, 0], 1300)]),
+      7: () => Promise.all([turn('left', [0, 115, 115, 0], 1300), turn('right', [0, -115, -115, 0], 1300, 450)]),
+      8: () => turn('left', [0, 95, 95, 0], 1200), // the robot's right is on our left
+      9: () => turn('right', [0, -95, -95, 0], 1200),
+      10: () => shift(['translateX(0)', 'translateX(-8px)', 'translateX(8px)', 'translateX(-8px)', 'translateX(0)'], 900),
+    };
+
+    const setState = (state: string) => {
+      screen.dataset.state = state;
+      q('[data-hint]').textContent = HINT[state];
+      talk.textContent = BUTTON[state] ?? 'One moment…';
+      talk.disabled = state !== 'waiting';
+    };
+
+    /** Splits a reply into short caption cues at word boundaries. */
+    const cues = (text: string) => {
+      const out = [''];
+      for (const word of text.split(' ')) {
+        const next = `${out[out.length - 1]} ${word}`.trim();
+        if (next.length > 52) out.push(word);
+        else out[out.length - 1] = next;
+      }
+      return out;
+    };
+
+    let turnIndex = 0;
+    talk.addEventListener('click', async () => {
+      const t = TURNS[turnIndex++ % TURNS.length];
+      setState('listening');
+      await wait(1300);
+      for (const s of ['transcribing', 'thinking', 'preparing']) {
+        setState(s);
+        await wait(600);
+      }
+      q('[data-title]').textContent = t.topic ?? "Let's learn!";
+      q('[data-subtitle]').textContent = t.sub ?? 'Ask MOMO a question to start';
+      root.querySelectorAll<SVGElement>('[data-figure]').forEach((f) => f.toggleAttribute('hidden', f.dataset.figure !== t.figure));
+      screen.toggleAttribute('data-has-figure', Boolean(t.figure));
+      setState('speaking');
+      const acting = (async () => {
+        // Animations pause in a background tab, so don't wait on them forever.
+        for (const g of t.gestures) await Promise.race([GESTURES[g](), wait(2000)]);
+      })();
+      for (const cue of cues(t.say)) {
+        caption.textContent = cue;
+        await wait((cue.split(' ').length / 2.6) * 1000);
+      }
+      await acting;
+      caption.textContent = '';
+      setState('waiting');
+    });
+    root.querySelectorAll<HTMLButtonElement>('[data-gesture]').forEach((b) =>
+      b.addEventListener('click', () => GESTURES[Number(b.dataset.gesture)]()),
+    );
+  });
+</script>

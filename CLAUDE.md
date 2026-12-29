@@ -31,10 +31,11 @@ Phase 3 (visual design pass) has not started. See `docs/roadmap.md`.
 
 ## How to work with Jaein
 
-- **Discuss and confirm before changing anything.** Jaein asked for this
-  explicitly. Propose the change, list any decisions it involves with a
-  recommendation for each, and wait for a go-ahead. Small fixes to clear bugs
-  can be proposed and done in one step, but say what you changed.
+Test what you changed, once. Run all tests once at the end. Do what I asked. List other ideas at the end, don't do them. For risky changes, check as much as you need.
+
+- **Clear, direct request: do it. Vague request: discuss before proceeding.**
+  When discussing, propose the change, list any decisions it involves with a
+  recommendation for each, and wait for a go-ahead.
 - Ask about anything ambiguous before building. Bring up open questions
   together, numbered, so they can be answered by number.
 - When writing sequential steps for Jaein, use the form "(1) ... (2) ..."
@@ -86,6 +87,9 @@ build from that folder too. For visual changes, look at the page in a browser
 | LiveLab TypeScript algorithms and tests | `src/livelab/` |
 | Demo components (registered in `src/livelab/demos.ts`) | `src/components/demos/` |
 | Embeds for MDX posts | `src/components/LiveDemo.astro`, `CodeTabs.astro`, `Notebook.astro` |
+| Portfolio demos (imported directly by their posts) | `src/components/portfolio/` |
+| Models behind them, with tests (run by `test:livelab`) | `src/portfolio/` |
+| Skill map | `src/data/skills.yaml`, `src/lib/skills.ts`, `src/components/SkillMap.astro` |
 | Citations | `src/lib/references.ts`, `src/components/References.astro` |
 | Algorithms repo (submodule) | `algorithms/` |
 | Robot learning repo (submodule) | `learning/` (run its `pytest` for changes there) |
@@ -96,7 +100,7 @@ build from that folder too. For visual changes, look at the page in a browser
 | User-facing docs | `README.md`, `CREDITS.md` |
 
 Pages: `/` home, `/posts/` (+ `/posts/type/<t>/`, `/posts/topic/<t>/`),
-`/posts/<slug>/`, `/series/`, `/series/<key>/`, `/projects/`, `/bookshelf/`,
+`/posts/<slug>/`, `/series/`, `/series/<key>/`, `/portfolio/` (`/projects/` redirects), `/bookshelf/`,
 `/bookshelf/<book>/`, `/livelab/`, `/livelab/<demo>/`, `/about/`, `/resume/`,
 `/keywords/` (the Index),
 `/rss.xml`, `/404`.
@@ -108,7 +112,7 @@ Everything is a tag; some tags are *featured* as menus.
 - **Type**: exactly one per post. `study-note`, `paper-review`, `project`,
   `implementation`, `journal`. All types appear in the sidebar and as filter
   buttons. `implementation` is for LiveLab posts, so small algorithms don't
-  crowd the Projects page.
+  crowd the Portfolio page.
 - **Topics**: one or more per post, keys from `taxonomy.yaml`.
   - Topics under `topics:` are featured: sidebar (grouped under headings
     Foundations / Core robotics / Beyond) and filter buttons. They appear once
@@ -122,7 +126,7 @@ Everything is a tag; some tags are *featured* as menus.
 - **Series**: `series: <key>` + `seriesPart: <n>`. Any type can be a series
   part, including projects (implementations live in series alongside notes).
 - **Projects**: `type: project`, optional `status`, `github` (owner/repo),
-  `demo` (URL), `thumbnail`.
+  `demo` (URL), `thumbnail`, `period`, `role`, `report` (`file` in `public/`, `label`).
 - **Books**: separate collection. Status `reading | finished | want-to-read |
   paused` (all public), `rating` 0 to 5 in 0.5 steps, `recommended: true`,
   topics from the same vocabulary, optional `series`. Posts link to a book with
@@ -142,7 +146,7 @@ Everything is a tag; some tags are *featured* as menus.
 The build fails with a message naming the file and field when: a type, topic,
 or series is undefined; a journal post lists other topics or a non-journal post
 uses `journal`; `series`/`seriesPart` appear without each other; two posts claim
-the same series part; `status` is on a non-project; a rating isn't a 0.5 step;
+the same series part; `status`, `period`, `role`, or `report` is on a non-project; a report file is missing; a rating isn't a 0.5 step;
 a book's `finished` is before `started`; a YAML key is malformed.
 
 ## Design rules
@@ -177,6 +181,15 @@ a book's `finished` is before `started`; a YAML key is malformed.
   `AStarDemo.astro`). Redraw on the `themechange` event.
 - Jaein writes the explanations in posts; Claude builds code, tests, demos,
   and a post skeleton.
+
+## Portfolio rules
+
+- Thesis post: describe what was built, not how well the models performed.
+- `robot-in-fire`: the NERS 590 term project only. Never add later work, and
+  don't add the paper's PDF until Jaein decides (see `TODO.md`).
+- `robot-studio-sprout`: the lab's repos are private. Keep it to public-level
+  descriptions; the demo is a separate sketch, not the robot's code.
+- Skill links in `skills.yaml` must be backed by the CV or a repo.
 
 ## Robot learning rules
 

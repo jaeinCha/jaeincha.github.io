@@ -11,6 +11,8 @@ import remarkMermaid from './src/plugins/remark-mermaid.mjs';
 export default defineConfig({
   // GitHub user sites are served from the lowercase username.
   site: 'https://jaeincha.github.io',
+  // The Projects page became Portfolio; keep old links working.
+  redirects: { '/projects': '/portfolio/' },
   markdown: {
     // The remark/rehype pipeline, for math (KaTeX) and mermaid diagrams.
     processor: unified({

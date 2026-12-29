@@ -44,10 +44,10 @@ binary heap, RRT on the KD-tree). Ask Jaein which to do next.
 
 ## Unfinished for Jaein (placeholders in the code)
 
-- Timeline years in `src/data/site.ts`.
+- Portfolio: review the four posts and `src/data/skills.yaml`, clear the Robot
+  Studio post with the lab, and add MOMO's final report PDF.
 - Google Scholar, ORCID, LinkedIn, Email links in `src/data/site.ts`.
-- `src/data/affiliations.yaml`: years, URLs, and notes; check the guessed lab
-  and department names (both labs assumed to be at Texas A&M); maybe add a
+- `src/data/affiliations.yaml`: URLs and remaining notes; maybe add a
   `Work:` section (IBM, internships).
 - Images: `public/images/profile.jpg`, `public/images/icon.png`.
 - PDFs: `public/docs/resume.pdf`, `public/docs/cv.pdf`.
@@ -56,8 +56,7 @@ binary heap, RRT on the KD-tree). Ask Jaein which to do next.
 - giscus: enable Discussions, install the giscus app, create a "Comments"
   category, paste `repoId` and `categoryId` into `GISCUS` in `site.ts`
   (steps in the README).
-- Replace sample posts and books (all files named `sample-*`, plus the bio and
-  `pf-localization-prediction.md` body). The sample books are drafts.
+- Replace sample posts and books (all files named `sample-*`, plus the bio). The sample books are drafts.
 - Real bookshelf entries via `npm run add-book`.
 
 ## Not verified yet

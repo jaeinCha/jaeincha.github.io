@@ -20,7 +20,7 @@ interface Props {
 }
 
 const { post, headings } = Astro.props;
-const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date, livelab } = post.data;
+const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date, livelab, period, role, report } = post.data;
 const citations = await resolveReferences(post);
 const bookEntry = post.data.book ? await getEntry(post.data.book) : undefined;
 // Don't link to a draft book from the published site.
@@ -49,7 +49,8 @@ if (series) {
         <h1>{title}</h1>
         {draft && <p class="draft-note">Draft. Visible only in local preview.</p>}
         <div class="post-meta" data-pagefind-ignore>
-          <time datetime={date.toISOString()}>{formatDate(date)}</time>
+          {period ? <span>{period}</span> : <time datetime={date.toISOString()}>{formatDate(date)}</time>}
+          {role && <span>{role}</span>}
           {updated && <span>Updated {formatDate(updated)}</span>}
         </div>
         <div data-pagefind-ignore><Tags type={type} topics={topics} /></div>
@@ -64,9 +65,10 @@ if (series) {
             ))}
           </p>
         )}
-        {(github || demo || paper || book || livelab) && (
+        {(report || github || demo || paper || book || livelab) && (
           <ul class="post-links" data-pagefind-ignore>
             {livelab && <li><a class="button" href={`/livelab/${livelab}/`}>LiveLab demo</a></li>}
+            {report && <li><a class="button" href={report.file}>{report.label}</a></li>}
             {github && <li><a class="button" href={githubUrl(github)}>Source</a></li>}
             {demo && <li><a class="button" href={demo}>Demo</a></li>}
             {paper && <li><a class="button" href={paper}>Paper</a></li>}

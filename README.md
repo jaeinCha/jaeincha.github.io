@@ -11,6 +11,7 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 | **Series** | [`src/data/series.yaml`](src/data/series.yaml) |
 | Bio, timeline, social links, file locations | [`src/data/site.ts`](src/data/site.ts) |
 | **Labs, teams, schools** (About page) | [`src/data/affiliations.yaml`](src/data/affiliations.yaml) |
+| **Skill map** (home page) | [`src/data/skills.yaml`](src/data/skills.yaml) |
 | **LiveLab algorithms list** | [`src/data/livelab.yaml`](src/data/livelab.yaml) |
 | Your to-do list for the site | [`TODO.md`](TODO.md) |
 | Profile photo, site icon | `public/images/` |
@@ -319,11 +320,32 @@ such as **Work**.
 its first letter like the index at the back of a book. Each entry links to its
 posts and books. It updates on its own as you add posts and topics.
 
-## Projects page
+## Portfolio page
 
+`/portfolio/` lists every post with `type: project` (`/projects/` redirects there).
 Projects show as cards by default, with a button to switch to a list. The site
 remembers each visitor's choice. Add `thumbnail: ./images/thumb.png` to a
 project post to replace the generated card image.
+
+Optional fields for a project post:
+
+```yaml
+period: Aug 2024 – May 2025        # shown instead of the date
+role: Undergraduate thesis          # course, lab, or role
+status: complete                    # planned, in-progress, complete
+github: owner/repo                  # Source button
+report: { file: /docs/thesis.pdf, label: Thesis (PDF) }   # a PDF in public/
+```
+
+Demos for project posts are in `src/components/portfolio/`; the models behind
+them, with tests, are in `src/portfolio/`. Import a demo at the top of an `.mdx`
+post.
+
+## Skill map
+
+The skill map on the home page comes from `src/data/skills.yaml`: groups of
+skills, and the work that used them. Add a skill to a group, then list it under
+the work where you used it.
 
 ## Build checks
 
@@ -333,7 +355,9 @@ The build stops, naming the file and field, when:
 - a journal post lists other topics, or a non-journal post uses the journal topic
 - `series` is set without `seriesPart`, or the reverse
 - two posts claim the same part of a series
-- `status` is set on a post that isn't a project
+- `status`, `period`, `role`, or `report` is set on a post that isn't a project, or
+  the report's file isn't in `public/`
+- `skills.yaml` lists a skill twice, or work uses a skill that isn't in a group
 - a post's `livelab` key isn't in `livelab.yaml`, a `live` entry has no demo
   component, or a reference is malformed or names a book that doesn't exist
 - `<CodeTabs>` points to a file or region that isn't in the submodule

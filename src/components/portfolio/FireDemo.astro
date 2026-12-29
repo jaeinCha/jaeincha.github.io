@@ -1,0 +1,170 @@
+---
+/** The term paper's stochastic thermal model. The model is in src/portfolio/fire.ts. */
+---
+
+<figure class="livelab-embed" data-pagefind-ignore>
+  <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: how long can the robot stay?</span></figcaption>
+  <div class="lab pf-demo" data-fire-demo>
+    <div class="lab-toolbar">
+      <div class="lab-group" role="group" aria-label="Fire">
+        <label class="lab-field"><span>Strength of the fluctuations <output data-sigma></output></span>
+          <input type="range" min="0.1" max="2" step="0.1" value="1.4" data-control="sigma" />
+        </label>
+        <label class="lab-field"><span>How long they last <output data-tau></output></span>
+          <input type="range" min="0" max="1" step="0.005" value="0.415" data-control="tau" />
+        </label>
+        <button type="button" class="lab-button" data-action="flicker">Fast flicker</button>
+        <button type="button" class="lab-button" data-action="drift">Slow drift</button>
+      </div>
+    </div>
+    <canvas data-chart="flux" role="img" aria-label="Heat reaching the robot in one simulated mission"></canvas>
+    <canvas data-chart="temp" role="img" aria-label="Electronics temperature in simulated missions"></canvas>
+    <canvas data-chart="hist" role="img" aria-label="Histogram of failure times"></canvas>
+    <p class="lab-status" aria-live="polite" data-status></p>
+    <p class="lab-hint">2,000 simulated missions with the paper's base robot. The steady-heat estimate assumes the fire never fluctuates.</p>
+  </div>
+</figure>
+
+<script>
+  import { FIRE, failureStats, simulateFire, steady, DT, type FireRun } from '../../portfolio/fire';
+  import { colorReader, fitCanvas, redrawOn } from '../../portfolio/canvas';
+
+  const PATHS = 2000;
+  const MINUTES = FIRE.mission / 60;
+  const base = steady();
+  const fmtTau = (s: number) => (s < 60 ? `${Math.round(s)} s` : s < 3599 ? `${(s / 60).toFixed(s < 600 ? 1 : 0)} min` : '1 h');
+
+  document.querySelectorAll<HTMLElement>('[data-fire-demo]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const sigmaInput = q<HTMLInputElement>('[data-control="sigma"]');
+    const tauInput = q<HTMLInputElement>('[data-control="tau"]');
+    const color = colorReader(root);
+    const tau = () => 3600 ** Number(tauInput.value); // 1 s to 1 h, log scale
+    let run: FireRun;
+    let stats: ReturnType<typeof failureStats>;
+    let queued = 0;
+
+    /** Clears a chart, draws its frame, and returns its scales. */
+    function chart(name: string, height: number, title: string, max: number, ticks: number[], min = 0) {
+      const canvas = q<HTMLCanvasElement>(`[data-chart="${name}"]`);
+      const width = root.clientWidth;
+      const ctx = fitCanvas(canvas, width, height);
+      const box = { left: 34, right: width - 8, top: 24, bottom: height - 20 };
+      const X = (m: number) => box.left + (m / MINUTES) * (box.right - box.left);
+      const Y = (v: number) => box.bottom - ((v - min) / (max - min)) * (box.bottom - box.top);
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillStyle = color('--text');
+      ctx.fillText(title, 0, 12);
+      ctx.fillStyle = color('--muted');
+      ctx.strokeStyle = color('--border');
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      for (const t of ticks) {
+        ctx.beginPath();
+        ctx.moveTo(box.left, Y(t));
+        ctx.lineTo(box.right, Y(t));
+        ctx.stroke();
+        ctx.fillText(String(t), box.left - 6, Y(t) + 4);
+      }
+      ctx.textAlign = 'center';
+      for (let m = 0; m <= MINUTES; m += 5) ctx.fillText(m === MINUTES ? '30 min' : String(m), Math.min(X(m), box.right - 14), height - 5);
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(box.left, box.top, box.right - box.left, box.bottom - box.top);
+      ctx.clip();
+      return { ctx, X, Y, box };
+    }
+
+    function line(ctx: CanvasRenderingContext2D, values: ArrayLike<number>, x: (i: number) => number, y: (v: number) => number) {
+      ctx.beginPath();
+      for (let i = 0; i < values.length; i++) i ? ctx.lineTo(x(i), y(values[i])) : ctx.moveTo(x(i), y(values[i]));
+      ctx.stroke();
+    }
+
+    function draw() {
+      if (!root.clientWidth) return;
+      const accent = color('--accent');
+      const mark = color('--pf-mark');
+      const minute = (i: number) => (i * run.sampleDt) / 60;
+      {
+        const { ctx, X, Y } = chart('flux', 120, 'Heat reaching the robot, one mission (kW/m²)', 8, [0, 4, 8], -3);
+        ctx.strokeStyle = mark;
+        ctx.lineWidth = 1.25;
+        line(ctx, run.flux, (i) => X(minute(i)), (v) => Y(v / 1000));
+        ctx.restore();
+      }
+      {
+        const { ctx, X, Y, box } = chart('temp', 220, 'Electronics temperature, 24 missions (°C)', 105, [25, 50, 75, 100], 20);
+        ctx.strokeStyle = accent;
+        ctx.globalAlpha = 0.4;
+        for (const p of run.paths) line(ctx, p, (i) => X(minute(i)), Y);
+        ctx.globalAlpha = 1;
+        ctx.strokeStyle = color('--text-strong');
+        ctx.lineWidth = 2;
+        line(ctx, base.temps, (i) => X((i * DT) / 60), Y);
+        ctx.strokeStyle = ctx.fillStyle = mark;
+        ctx.setLineDash([5, 4]);
+        ctx.beginPath();
+        ctx.moveTo(box.left, Y(FIRE.limit));
+        ctx.lineTo(box.right, Y(FIRE.limit));
+        ctx.stroke();
+        ctx.font = '12px system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.fillText(`Limit, ${FIRE.limit} °C`, box.left + 6, Y(FIRE.limit) - 6);
+        ctx.restore();
+      }
+      {
+        const WIDTH = 0.5; // minutes per bar
+        const bars = new Array(MINUTES / WIDTH).fill(0);
+        for (const t of run.failures) if (Number.isFinite(t)) bars[Math.min(bars.length - 1, Math.floor(t / 60 / WIDTH))]++;
+        const peak = Math.max(...bars);
+        const { ctx, X, Y, box } = chart('hist', 150, 'When the electronics reach the limit', peak * 1.05, []);
+        bars.forEach((n, i) => {
+          ctx.fillStyle = (i + 1) * WIDTH * 60 <= stats.p05 + 1 ? mark : accent;
+          ctx.fillRect(X(i * WIDTH) + 0.5, Y(n), X(WIDTH) - X(0) - 1, box.bottom - Y(n));
+        });
+        ctx.font = '12px system-ui, sans-serif';
+        const markers: [number, string, CanvasTextAlign, number][] = [
+          [stats.p05 / 60, `95% survive to ${(stats.p05 / 60).toFixed(1)}`, 'right', -5],
+          [base.failure / 60, `Steady-heat estimate ${(base.failure / 60).toFixed(1)}`, 'left', 5],
+        ];
+        for (const [m, label, align, dx] of markers) {
+          ctx.strokeStyle = ctx.fillStyle = color('--text-strong');
+          ctx.beginPath();
+          ctx.moveTo(X(m), box.top);
+          ctx.lineTo(X(m), box.bottom);
+          ctx.stroke();
+          ctx.textAlign = align;
+          ctx.fillText(label, X(m) + dx, box.top + 12);
+        }
+        ctx.restore();
+      }
+    }
+
+    function update() {
+      const sigma = Number(sigmaInput.value);
+      q('[data-sigma]').textContent = `${sigma.toFixed(1)} kW/m²`;
+      q('[data-tau]').textContent = fmtTau(tau());
+      cancelAnimationFrame(queued);
+      queued = requestAnimationFrame(() => {
+        run = simulateFire(sigma * 1000, tau(), PATHS, 590);
+        stats = failureStats(run.failures);
+        draw();
+        const early = Math.round((1 - stats.p05 / base.failure) * 100);
+        q('[data-status]').textContent =
+          `${Math.round((run.failures.filter((t) => t < base.failure).length / PATHS) * 100)}% of the missions fail before the steady-heat estimate. For 95% to survive, pull the robot back ${early}% earlier.`;
+      });
+    }
+
+    const preset = (value: string) => () => {
+      tauInput.value = value;
+      update();
+    };
+    q('[data-action="flicker"]').addEventListener('click', preset('0'));
+    q('[data-action="drift"]').addEventListener('click', preset('1'));
+    sigmaInput.addEventListener('input', update);
+    tauInput.addEventListener('input', update);
+    update();
+    redrawOn(root, () => run && draw());
+  });
+</script>
