@@ -44,8 +44,6 @@ binary heap, RRT on the KD-tree). Ask Jaein which to do next.
 
 ## Unfinished for Jaein (placeholders in the code)
 
-- Portfolio: review the four posts and `src/data/skills.yaml`, clear the Robot
-  Studio post with the lab, and add MOMO's final report PDF.
 - Google Scholar, ORCID, LinkedIn, Email links in `src/data/site.ts`.
 - `src/data/affiliations.yaml`: URLs and remaining notes; maybe add a
   `Work:` section (IBM, internships).

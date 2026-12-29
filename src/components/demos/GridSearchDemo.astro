@@ -1,0 +1,233 @@
+---
+/** Shared grid demo for BFS, DFS, and Dijkstra (src/livelab/grid-search.ts). */
+interface Props {
+  algorithms: { key: 'bfs' | 'dfs' | 'dijkstra'; label: string }[];
+  /** Adds mud, which costs 5 to enter instead of 1. */
+  mud?: boolean;
+}
+const { algorithms, mud = false } = Astro.props;
+---
+
+<div class="lab" data-grid-search data-mud={mud ? '' : undefined} data-pagefind-ignore>
+  <div class="lab-toolbar">
+    <div class="lab-group" role="group" aria-label="Search">
+      <button type="button" class="lab-button lab-primary" data-action="run">Run</button>
+      <button type="button" class="lab-button" data-action="step">Step</button>
+      <button type="button" class="lab-button" data-action="reset">Reset</button>
+      <label class="lab-field"><span>Search</span>
+        <select data-control="algorithm">{algorithms.map((a) => <option value={a.key}>{a.label}</option>)}</select>
+      </label>
+    </div>
+    <div class="lab-group" role="group" aria-label="Map">
+      {mud && (
+        <label class="lab-field"><span>Draw</span>
+          <select data-control="brush"><option value="mud">Mud (costs 5)</option><option value="wall">Walls</option></select>
+        </label>
+      )}
+      <button type="button" class="lab-button" data-action="random">Random map</button>
+      <button type="button" class="lab-button" data-action="clear">Clear map</button>
+    </div>
+  </div>
+  <div class="lab-stage"><canvas class="lab-canvas" role="img" aria-label="Grid map for the search"></canvas></div>
+  <p class="lab-status" aria-live="polite" data-status></p>
+  <ul class="lab-legend" aria-label="Legend">
+    <li><span class="lab-swatch" data-swatch="open"></span>Frontier</li>
+    <li><span class="lab-swatch" data-swatch="closed"></span>Explored</li>
+    <li><span class="lab-swatch" data-swatch="path"></span>Path</li>
+    <li><span class="lab-swatch" data-swatch="wall"></span>Wall</li>
+    {mud && <li><span class="lab-swatch" style="background: var(--lab-mud)"></span>Mud</li>}
+  </ul>
+  <p class="lab-hint">Click or drag on the grid to draw or erase. Drag S or G to move them.</p>
+</div>
+
+<script>
+  import { SEARCHES, search, type Algorithm } from '../../livelab/grid-search';
+  import type { SearchEvent } from '../../livelab/astar';
+  import { colorReader, fitCanvas, redrawOn } from '../../portfolio/canvas';
+
+  const MUD = 5;
+
+  document.querySelectorAll<HTMLElement>('[data-grid-search]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const canvas = q<HTMLCanvasElement>('canvas');
+    const stage = q<HTMLElement>('.lab-stage');
+    const algorithm = q<HTMLSelectElement>('[data-control="algorithm"]');
+    const brush = root.querySelector<HTMLSelectElement>('[data-control="brush"]');
+    const runButton = q<HTMLButtonElement>('[data-action="run"]');
+    const hasMud = 'mud' in root.dataset;
+    const color = colorReader(root);
+    const cols = stage.clientWidth < 520 ? 16 : 30;
+    const rows = 15;
+    const grid = { rows, cols, blocked: new Uint8Array(rows * cols), terrain: new Uint8Array(rows * cols).fill(1) };
+    let start = 7 * cols + 2;
+    let goal = 7 * cols + cols - 3;
+    let state = new Uint8Array(rows * cols);
+    let steps: Generator<SearchEvent> | null = null;
+    let result: Extract<SearchEvent, { type: 'done' }> | null = null;
+    let explored = 0;
+    let running = false;
+    let frame = 0;
+    let size = 20;
+
+    const middle = Math.floor(cols / 2);
+    if (hasMud) for (let r = 2; r < rows; r++) for (let c = middle - 2; c <= middle + 2; c++) grid.terrain[r * cols + c] = MUD;
+    else for (let r = 3; r < rows - 2; r++) grid.blocked[r * cols + middle] = 1;
+
+    function draw() {
+      size = Math.floor(stage.clientWidth / cols);
+      if (!size) return;
+      const ctx = fitCanvas(canvas, size * cols, size * rows);
+      const c = Object.fromEntries(['free', 'grid', 'wall', 'open', 'closed', 'path', 'marker', 'marker-text', 'mud'].map((k) => [k, color(`--lab-${k}`)]));
+      ctx.fillStyle = c.grid;
+      ctx.fillRect(0, 0, size * cols, size * rows);
+      for (let i = 0; i < rows * cols; i++) {
+        const x = (i % cols) * size;
+        const y = Math.floor(i / cols) * size;
+        const mud = grid.terrain[i] > 1;
+        ctx.fillStyle = grid.blocked[i] ? c.wall : state[i] === 2 ? c.closed : state[i] === 1 ? c.open : mud ? c.mud : c.free;
+        ctx.fillRect(x + 0.5, y + 0.5, size - 1, size - 1);
+        if (mud && state[i] && !grid.blocked[i]) {
+          ctx.fillStyle = c.mud;
+          ctx.fillRect(x + size * 0.3, y + size * 0.3, size * 0.4, size * 0.4);
+        }
+      }
+      if (result && result.path.length > 1) {
+        ctx.strokeStyle = c.path;
+        ctx.lineWidth = Math.max(3, size / 5);
+        ctx.lineJoin = ctx.lineCap = 'round';
+        ctx.beginPath();
+        for (const i of result.path) ctx.lineTo((i % cols) * size + size / 2, Math.floor(i / cols) * size + size / 2);
+        ctx.stroke();
+      }
+      ctx.font = `600 ${Math.round(size * 0.55)}px system-ui, sans-serif`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      for (const [cell, label] of [[start, 'S'], [goal, 'G']] as const) {
+        const x = (cell % cols) * size;
+        const y = Math.floor(cell / cols) * size;
+        ctx.fillStyle = c.marker;
+        ctx.beginPath();
+        ctx.roundRect(x + 2, y + 2, size - 4, size - 4, size / 4);
+        ctx.fill();
+        ctx.fillStyle = c['marker-text'];
+        ctx.fillText(label, x + size / 2, y + size / 2 + 1);
+      }
+      runButton.textContent = running ? 'Pause' : steps ? 'Resume' : 'Run';
+    }
+
+    function status() {
+      const r = result;
+      q('[data-status]').textContent = !r
+        ? steps ? `${running ? 'Searching' : 'Paused'}. ${explored} cells explored.` : 'Press Run, or Step to explore one cell at a time.'
+        : !r.path.length
+          ? `No path. ${r.expanded} cells explored.`
+          : hasMud
+            ? `${algorithm.selectedOptions[0].text}: cost ${r.cost} in ${r.path.length - 1} moves, ${r.expanded} cells explored. The lowest possible cost is ${search('dijkstra', grid, start, goal).cost}.`
+            : `${algorithm.selectedOptions[0].text}: ${r.path.length - 1} moves, ${r.expanded} cells explored. The fewest possible is ${search('bfs', grid, start, goal).path.length - 1}.`;
+    }
+
+    function reset() {
+      cancelAnimationFrame(frame);
+      running = false;
+      steps = result = null;
+      explored = 0;
+      state = new Uint8Array(rows * cols);
+      draw();
+      status();
+    }
+
+    /** Explores up to `count` more cells. */
+    function advance(count: number) {
+      steps ??= SEARCHES[algorithm.value as Algorithm](grid, start, goal);
+      while (steps && count > 0) {
+        const { value: e } = steps.next();
+        if (!e || e.type === 'done') {
+          result = e || null;
+          steps = null;
+          running = false;
+        } else if (e.type === 'close') {
+          state[e.cell] = 2;
+          explored++;
+          count--;
+        } else if (state[e.cell] !== 2) state[e.cell] = 1;
+      }
+    }
+
+    function loop() {
+      advance(3);
+      draw();
+      if (running) frame = requestAnimationFrame(loop);
+      else status();
+    }
+
+    runButton.addEventListener('click', () => {
+      if (result) reset();
+      running = !running;
+      cancelAnimationFrame(frame);
+      if (running) loop();
+      else draw();
+      status();
+    });
+    q('[data-action="step"]').addEventListener('click', () => {
+      if (result) reset();
+      cancelAnimationFrame(frame);
+      running = false;
+      advance(1);
+      draw();
+      status();
+    });
+    q('[data-action="reset"]').addEventListener('click', reset);
+    algorithm.addEventListener('change', () => {
+      const again = Boolean(result);
+      reset();
+      if (again) {
+        advance(Infinity);
+        draw();
+        status();
+      }
+    });
+    const fill = (wall: number, mud: number) => {
+      for (let i = 0; i < rows * cols; i++) {
+        grid.blocked[i] = i !== start && i !== goal && Math.random() < wall ? 1 : 0;
+        grid.terrain[i] = Math.random() < mud ? MUD : 1;
+      }
+      reset();
+    };
+    q('[data-action="random"]').addEventListener('click', () => (hasMud ? fill(0.15, 0.35) : fill(0.28, 0)));
+    q('[data-action="clear"]').addEventListener('click', () => fill(0, 0));
+
+    let drag: 'start' | 'goal' | 'draw' | 'erase' | null = null;
+    const cellAt = (e: PointerEvent) => {
+      const box = canvas.getBoundingClientRect();
+      const c = Math.floor((e.clientX - box.left) / size);
+      const r = Math.floor((e.clientY - box.top) / size);
+      return r >= 0 && r < rows && c >= 0 && c < cols ? r * cols + c : -1;
+    };
+    const onMud = () => brush?.value === 'mud';
+    const marked = (i: number) => (onMud() ? grid.terrain[i] > 1 : Boolean(grid.blocked[i]));
+    function edit(i: number) {
+      if (i < 0 || !drag) return;
+      if (drag === 'start' || drag === 'goal') {
+        if (i === start || i === goal || grid.blocked[i]) return;
+        if (drag === 'start') start = i;
+        else goal = i;
+      } else if (i !== start && i !== goal) {
+        if (onMud()) grid.terrain[i] = drag === 'draw' ? MUD : 1;
+        else grid.blocked[i] = drag === 'draw' ? 1 : 0;
+      }
+      reset();
+    }
+    canvas.addEventListener('pointerdown', (e) => {
+      const i = cellAt(e);
+      if (i < 0) return;
+      canvas.setPointerCapture(e.pointerId);
+      drag = i === start ? 'start' : i === goal ? 'goal' : marked(i) ? 'erase' : 'draw';
+      edit(i);
+    });
+    canvas.addEventListener('pointermove', (e) => edit(cellAt(e)));
+    for (const end of ['pointerup', 'pointercancel']) canvas.addEventListener(end, () => (drag = null));
+
+    reset();
+    redrawOn(stage, draw);
+  });
+</script>

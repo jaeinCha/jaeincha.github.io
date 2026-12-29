@@ -78,6 +78,8 @@ const posts = defineCollection({
         livelab: livelabKey.optional(),
         /** Sources cited by the post, listed under References at the end. */
         references: z.array(citation).default([]),
+        /** Any other links, shown as buttons under the title. */
+        links: z.array(z.object({ label: z.string(), url: z.url() }).strict()).default([]),
         demo: z.url().optional(),
         paper: z.url().optional(),
         /** A book on the bookshelf this post is about, by its file name. */

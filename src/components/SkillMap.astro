@@ -6,6 +6,7 @@
 import { SKILL_GROUPS, WORK } from '../lib/skills';
 import { DEMOS } from '../lib/livelab';
 import { DEMO_AVAILABLE } from '../livelab/demos';
+import Icon from './Icon.astro';
 import { postUrl, type Post } from '../lib/posts';
 
 interface Props {
@@ -20,16 +21,22 @@ const work = WORK.map((w) => {
   const missing = demo && (!DEMOS.some((d) => d.key === demo) || DEMO_AVAILABLE[demo] === false);
   return { ...w, url: missing ? undefined : w.href };
 });
+const used = new Set(WORK.flatMap((w) => w.skills));
 ---
 
 <div class="skillmap" data-skill-map>
   <svg class="skillmap-lines" aria-hidden="true"></svg>
+  <p class="skillmap-legend"><span class="skillmap-dot" aria-hidden="true"></span>Linked to a project or job. Select one to see where. <span class="skillmap-page is-key" aria-hidden="true"><Icon name="external" size={14} /></span>Has a page on this site. Click to open it.</p>
   <div class="skillmap-skills">
     {SKILL_GROUPS.map((g) => (
       <div role="group" aria-label={g.label}>
         <h3 class="skillmap-heading">{g.label}</h3>
         <div class="skillmap-chips">
-          {g.skills.map((s) => <button type="button" class="skillmap-node" data-skill={s} aria-pressed="false">{s}</button>)}
+          {g.skills.map((s) =>
+            used.has(s)
+              ? <button type="button" class="skillmap-node is-linked" data-skill={s} aria-pressed="false">{s}</button>
+              : <span class="skillmap-node">{s}</span>
+          )}
         </div>
       </div>
     ))}
@@ -37,9 +44,12 @@ const work = WORK.map((w) => {
   <div class="skillmap-work" role="group" aria-label="Where I used them">
     <h3 class="skillmap-heading">Where I used them</h3>
     {work.map((w) => (
-      <button type="button" class="skillmap-node" data-work={w.title} data-skills={JSON.stringify(w.skills)} data-url={w.url} aria-pressed="false">
-        <span>{w.title}</span><span class="skillmap-when">{w.when}</span>
-      </button>
+      <div class:list={['skillmap-row', { 'has-page': w.url }]}>
+        <button type="button" class="skillmap-node" data-work={w.title} data-skills={JSON.stringify(w.skills)} data-url={w.url} aria-pressed="false">
+          <span>{w.title}</span><span class="skillmap-when">{w.when}</span>
+        </button>
+        {w.url && <a class="skillmap-page" href={w.url} title="Open the project page" aria-label={`Open the page for ${w.title}`}><Icon name="external" size={16} /></a>}
+      </div>
     ))}
   </div>
   <p class="skillmap-detail" aria-live="polite"><span data-detail>Pick a skill to see where I used it, or a project to see what went into it.</span> <a data-link hidden></a></p>
@@ -50,7 +60,7 @@ const work = WORK.map((w) => {
     const svg = root.querySelector<SVGSVGElement>('.skillmap-lines')!;
     const detail = root.querySelector<HTMLElement>('[data-detail]')!;
     const link = root.querySelector<HTMLAnchorElement>('[data-link]')!;
-    const nodes = [...root.querySelectorAll<HTMLButtonElement>('.skillmap-node')];
+    const nodes = [...root.querySelectorAll<HTMLButtonElement>('button.skillmap-node')];
     const skillNodes = new Map(nodes.filter((n) => n.dataset.skill).map((n) => [n.dataset.skill!, n]));
     const intro = detail.textContent!;
 
@@ -100,9 +110,7 @@ const work = WORK.map((w) => {
         ? intro
         : node.dataset.work
           ? `${node.dataset.work}: ${(JSON.parse(node.dataset.skills!) as string[]).join(', ')}.`
-          : count
-            ? `${node.dataset.skill}: used in ${count === 1 ? '1 place' : `${count} places`}.`
-            : `${node.dataset.skill}: on my CV, without a project linked here yet.`;
+          : `${node.dataset.skill}: used in ${count === 1 ? '1 place' : `${count} places`}.`;
       link.hidden = !node?.dataset.url;
       if (node?.dataset.url) {
         link.href = node.dataset.url;

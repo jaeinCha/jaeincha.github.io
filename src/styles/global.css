@@ -609,6 +609,7 @@ pre.mermaid:not([data-processed]) { color: transparent; min-height: 6rem; }
   --lab-wall: light-dark(#2f3640, #c3c9d3);
   --lab-open: light-dark(#b4cff4, #2c5684);
   --lab-closed: light-dark(#e6e9ee, #2a2f37);
+  --lab-mud: light-dark(#c9a77c, #6b4f30);
   --lab-path: light-dark(#d4572a, #ff8f62);
   --lab-marker: var(--accent);
   --lab-marker-text: var(--on-accent);
@@ -731,19 +732,29 @@ pre.mermaid:not([data-processed]) { color: transparent; min-height: 6rem; }
 .transfer-table td { text-align: right; }
 
 /* ---------- Skill map ---------- */
-.skillmap { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 17rem); gap: 1rem 4.5rem; }
+.skillmap { position: relative; isolation: isolate; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 19rem); gap: 1rem 3.5rem; }
 .skillmap-skills { display: flex; flex-direction: column; gap: 1rem; }
 .skillmap-heading { margin: 0 0 0.45rem; font-size: 0.9rem; color: var(--muted); }
 .skillmap-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .skillmap-work { display: flex; flex-direction: column; gap: 0.4rem; }
 .skillmap-node {
   padding: 0.25rem 0.6rem; border: 1.5px solid var(--border); border-radius: 6px; background: var(--bg-raised);
-  color: var(--text); font-size: 0.88rem; line-height: 1.4; text-align: left; cursor: pointer;
+  color: var(--text); font-size: 0.88rem; line-height: 1.4; text-align: left;
   transition: border-color var(--transition), background var(--transition), color var(--transition);
 }
+button.skillmap-node { cursor: pointer; }
+.skillmap-dot, .skillmap-node.is-linked::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.45em; border-radius: 50%; background: var(--accent); vertical-align: 0.1em; }
+.skillmap-node.is-active::before { background: currentColor; }
+.skillmap-legend { grid-column: 1 / -1; margin: 0; font-size: 0.9rem; color: var(--muted); }
+.skillmap-row { display: flex; }
+.skillmap-row .skillmap-node { flex: 1; min-width: 0; }
+.skillmap-row.has-page .skillmap-node { border-radius: 6px 0 0 6px; }
+.skillmap-page { display: grid; place-items: center; flex: none; width: 2.1rem; border: 1.5px solid var(--accent); border-radius: 0 6px 6px 0; margin-left: -1.5px; background: var(--accent-soft); color: var(--accent); }
+a.skillmap-page:hover { background: var(--accent); color: var(--on-accent); }
+.skillmap-page.is-key { display: inline-grid; width: 1.5rem; height: 1.3rem; margin: 0 0.4rem 0 0.9rem; border-radius: 4px; vertical-align: -0.25em; }
 .skillmap-work .skillmap-node { display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem; }
 .skillmap-when { color: var(--muted); font-size: 0.8rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.skillmap-node:hover { border-color: var(--accent); }
+button.skillmap-node:hover { border-color: var(--accent); }
 .skillmap-node.is-near { border-color: var(--accent); background: var(--accent-soft); color: var(--text-strong); }
 .skillmap-node.is-active { border-color: var(--accent); background: var(--accent); color: var(--on-accent); }
 .skillmap-node.is-active .skillmap-when { color: inherit; }
@@ -764,12 +775,19 @@ pre.mermaid:not([data-processed]) { color: transparent; min-height: 6rem; }
   --pf-sand: light-dark(#efe6cf, #5c5440);
   --pf-rock: light-dark(#8d939c, #343b46);
   --pf-mark: light-dark(#c4481c, #ff8f62);
+  --pf-estimate: light-dark(#15803d, #6ddc8f);
 }
 .pf-demo canvas { display: block; max-width: 100%; }
 .pf-split { display: flex; flex-wrap: wrap; gap: 1rem 1.5rem; }
 .pf-split > .lab-canvas { cursor: pointer; }
 .pf-side { flex: 1 1 13rem; min-width: 0; display: flex; flex-direction: column; gap: 0.5rem; }
-.pf-figure { margin: 0; font-family: var(--font-heading); font-size: 1.8rem; font-weight: 600; line-height: 1.1; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.pf-plot-title { margin: 0; font-family: var(--font-heading); font-weight: 600; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.pf-stats { display: flex; gap: 1.5rem; margin: 0; }
+.pf-stats dt { font-size: 0.85rem; color: var(--muted); }
+.pf-stats dd { margin: 0; font-family: var(--font-heading); font-size: 1.5rem; font-weight: 600; line-height: 1.2; color: var(--text-strong); font-variant-numeric: tabular-nums; }
+.pf-check { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+.pf-click { cursor: crosshair; }
+.pf-drag { cursor: grab; touch-action: none; }
 .lab-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* MOMO's screen keeps the robot's own colors in both themes. */

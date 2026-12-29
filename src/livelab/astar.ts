@@ -13,6 +13,7 @@ export interface Grid {
   rows: number;
   cols: number;
   blocked: Uint8Array; // row-major, 1 = wall
+  terrain?: Uint8Array; // cost to enter each cell; only Dijkstra uses it
 }
 
 export interface Options {
@@ -63,7 +64,7 @@ export function neighbors(grid: Grid, cell: number, connectivity: 4 | 8): [numbe
 }
 
 /** Min-heap ordered by f, then by insertion order (matching heapq and std::priority_queue in the repo). */
-class OpenSet {
+export class OpenSet {
   private items: { f: number; order: number; cell: number }[] = [];
   private counter = 0;
 

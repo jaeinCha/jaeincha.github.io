@@ -12,7 +12,10 @@ export default defineConfig({
   // GitHub user sites are served from the lowercase username.
   site: 'https://jaeincha.github.io',
   // The Projects page became Portfolio; keep old links working.
-  redirects: { '/projects': '/portfolio/' },
+  redirects: {
+    '/projects': '/portfolio/',
+    '/posts/rob501/03-sample-least-squares-implementation': '/posts/rob501/03-least-squares/',
+  },
   markdown: {
     // The remark/rehype pipeline, for math (KaTeX) and mermaid diagrams.
     processor: unified({

@@ -20,7 +20,7 @@ interface Props {
 }
 
 const { post, headings } = Astro.props;
-const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date, livelab, period, role, report } = post.data;
+const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date, livelab, period, role, report, links } = post.data;
 const citations = await resolveReferences(post);
 const bookEntry = post.data.book ? await getEntry(post.data.book) : undefined;
 // Don't link to a draft book from the published site.
@@ -65,10 +65,11 @@ if (series) {
             ))}
           </p>
         )}
-        {(report || github || demo || paper || book || livelab) && (
+        {(report || links.length > 0 || github || demo || paper || book || livelab) && (
           <ul class="post-links" data-pagefind-ignore>
             {livelab && <li><a class="button" href={`/livelab/${livelab}/`}>LiveLab demo</a></li>}
             {report && <li><a class="button" href={report.file}>{report.label}</a></li>}
+            {links.map((l) => <li><a class="button" href={l.url}>{l.label}</a></li>)}
             {github && <li><a class="button" href={githubUrl(github)}>Source</a></li>}
             {demo && <li><a class="button" href={demo}>Demo</a></li>}
             {paper && <li><a class="button" href={paper}>Paper</a></li>}

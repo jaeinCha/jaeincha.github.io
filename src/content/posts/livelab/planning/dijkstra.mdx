@@ -1,0 +1,73 @@
+---
+title: "Dijkstra's Algorithm"
+date: 2026-12-29
+summary: "Lowest-cost paths when some ground is harder to cross. In Python and C++, with a live demo."
+type: implementation
+topics: [motion-planning, navigation]
+series: livelab-planning
+seriesPart: 2
+livelab: dijkstra
+github: jaeinCha/robotics-algorithms/planning/dijkstra
+references:
+  - title: "A Note on Two Problems in Connexion with Graphs"
+    authors: [Edsger W. Dijkstra]
+    venue: Numerische Mathematik, 1
+    year: 1959
+    pages: 269–271
+    doi: 10.1007/BF01386390
+    note: The original paper.
+  - book: sample-planning-algorithms
+    chapter: Section 2.2
+---
+
+The shortest route isn't always the best one. If a robot can cross mud slowly or go
+around it on firm ground, it should compare the total cost, not count the moves.
+Dijkstra's algorithm finds the route with the lowest total cost.
+
+<LiveDemo name="dijkstra" />
+
+Each mud cell costs 5 to enter, and the rest cost 1. Run Dijkstra, then switch to
+breadth-first search, which goes straight through because it only counts moves.
+
+## The idea
+
+[BFS](/posts/livelab/planning/bfs-dfs/) explores cells in order of moves. Dijkstra
+explores them in order of **cost**. For every cell $n$ it keeps $g(n)$, the lowest
+cost found so far from the start, and it always takes the frontier cell with the
+smallest one. Reaching a neighbor $m$ through $n$ costs
+
+$$
+g(n) + c(n, m),
+$$
+
+and if that's less than the current $g(m)$, the cheaper route replaces the old one.
+
+## Why it's right
+
+When a cell is taken off the frontier, its cost is final. Any other route to it would
+have to pass through a cell still on the frontier, which already costs at least as
+much, and the rest of the way can't make it cheaper.
+
+That last step needs every cost to be **zero or more**. With a negative cost, a longer
+route could turn out cheaper after a cell was already settled.
+
+## Implementation
+
+A priority queue hands back the cheapest cell. When a cell's cost improves, it's added
+again, and the outdated entry is skipped when it comes up.
+
+<CodeTabs python="planning/dijkstra/python/dijkstra.py" cpp="planning/dijkstra/cpp/dijkstra.hpp" region="core" />
+
+With a binary heap, this takes $O((V + E) \log V)$ time for $V$ cells and $E$ moves.
+
+## Toward A*
+
+Dijkstra spreads out in every direction, even away from the goal, because nothing
+tells it where the goal is. [A*](/posts/livelab/planning/astar/) adds an estimate of
+the remaining cost, so it explores toward the goal first.
+
+## Testing
+
+Python, C++, and the demo run the same maps, including one where going around the mud
+is cheaper and one where crossing it is. The lowest costs were worked out separately,
+by relaxing every cell until nothing changed.

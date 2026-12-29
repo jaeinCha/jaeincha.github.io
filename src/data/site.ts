@@ -45,7 +45,7 @@ export const PROFILE = {
 export const TIMELINE: { when: string; what: string; href?: string }[] = [
   { when: '2021–2025', what: 'B.S. in Computer Engineering, Texas A&M University' },
   { when: '2025–2026', what: 'Firmware engineer, IBM' },
-  { when: '2026–', what: 'M.S. in Robotics, University of Michigan' },
+  { when: '2026–present', what: 'M.S. in Robotics, University of Michigan' },
 ];
 
 export interface ExternalLink {

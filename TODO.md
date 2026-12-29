@@ -1,15 +1,14 @@
 # To do
 
-Jaein's running list for the site. Check items off as they're done
+Jaein's running list for the site, shared by every Claude Code session: read it at
+the start, and update it when work is finished or added. Check items off as they're done
 (`- [x]`). How-to steps for most items are in the README.
 
 ## Set up
 
-- [ ] Create the `robotics-algorithms` and `robot-learning` GitHub repos and
-      add both here as submodules (README → LiveLab → "Setting up the
-      submodules").
-- [ ] Then publish the posts that use them by deleting `draft: true`:
-      `livelab/planning/astar.mdx`, `livelab/learning/ppo.mdx`, and
+- [x] Create the `robotics-algorithms` and `robot-learning` repos and submodules.
+- [ ] Publish the posts that use them once they're complete, by deleting
+      `draft: true`: `livelab/learning/ppo.mdx` and
       `projects/three-simulators/01-cartpole-mujoco-pybullet.mdx`.
 - [ ] Turn on comments: Discussions, giscus app, "Comments" category, IDs in
       `src/data/site.ts` (README → Comments).
@@ -49,8 +48,8 @@ Data structures
 - [ ] KD-tree (for RRT nearest-neighbor lookups)
 
 Planning
-- [ ] BFS and DFS
-- [ ] Dijkstra's algorithm
+- [x] BFS and DFS
+- [x] Dijkstra's algorithm
 - [x] A* search (sample: code, tests, demo, and post are built)
   - [ ] Rewrite the post's explanation in my own words
 - [ ] RRT
@@ -59,7 +58,8 @@ Planning
 Estimation
 - [ ] Kalman filter
 - [ ] Extended Kalman filter
-- [ ] Particle filter
+- [ ] Particle filter (the MCL note has a TypeScript version in
+      `src/portfolio/range-mcl.ts`; Python and C++ are still to do)
 
 Control
 - [ ] PID control
@@ -100,20 +100,35 @@ classes, paper reading, research projects, and books.
 - [x] Undergraduate thesis post, with a demo and the PDF.
   - [ ] Add its GitHub repo once it's public.
 - [ ] Check the four portfolio posts and `src/data/skills.yaml`.
-- [ ] Clear the Robot Studio post with the lab before publishing it.
 - [ ] Robot in a fire: decide whether to put the term paper PDF on the page
       (`report:` in the post). It isn't in the repo yet.
-- [ ] MOMO: add the final report PDF (`report:` in the post) once it's finished.
+- [x] MOMO: final report PDF added.
+- [x] Thesis: OAKTrust link added.
+- [ ] Robot Studio: add more detail on Sprout's two personality approaches (one
+      agent with a constitution, and the council of roles that propose and vote),
+      and maybe a working simulation. The simulations are on my other laptop; wait
+      until I have access to it. Keep to what the lab allows in public.
+- [ ] Check the study notes on MCL and least squares, and put them in my own words.
 - [ ] Journal entries.
-- [ ] Delete the sample posts (files named `sample-*`) once real posts exist.
+- [ ] Replace or delete the remaining sample posts: `rob501/01-sample-proofs.md`,
+      `rob501/02-sample-vector-spaces.md`, `sample-journal.md`,
+      `sample-paper-review.md`, and `sample-draft.md`. All are drafts, so none is
+      public. Only publish complete posts.
+
+## Skills to add
+
+- [ ] Isaac Sim and Isaac Lab: add to `src/data/skills.yaml` once I've used them in a
+      project (see Part 2 under the simulation project). It's also on my CV.
 
 ## Bookshelf
 
 - [ ] Add the books I'm reading and have read with `npm run add-book <isbn>`.
-- [ ] Decide on the sample books (Probabilistic Robotics, Modern Robotics,
-      Planning Algorithms, and a placeholder). They're drafts, so they don't
-      appear on the live site. The A* post cites `sample-planning-algorithms`:
-      if I delete or rename that file, update the post's `references`.
+- [ ] *The Robotics Primer*: add the month I finished it. *Feedback Systems*: check
+      the edition (2008 first edition listed; the second is from 2021).
+- [ ] Decide on the remaining sample books (Probabilistic Robotics, Planning
+      Algorithms, and a placeholder). They're drafts, so they don't appear on the live
+      site. The planning posts cite `sample-planning-algorithms`: if I delete or
+      rename that file, update their `references`.
 - [ ] Cite books in posts with `references:` (README → References).
 
 ## Next phases

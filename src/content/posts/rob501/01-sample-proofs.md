@@ -6,6 +6,7 @@ type: study-note
 topics: [math]
 series: rob501
 seriesPart: 1
+draft: true
 ---
 
 This is a sample post showing how a series works. The line above the title links

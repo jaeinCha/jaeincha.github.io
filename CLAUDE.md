@@ -22,8 +22,8 @@ Engineering graduate of Texas A&M (minors in mathematics and statistics).
     implementations with shared tests)
   - `learning/` → `jaeinCha/robot-learning` (PPO in NumPy; cart-pole in
     MuJoCo and PyBullet; trained policies and results; Isaac Lab planned)
-- Jaein's own running to-do list: `TODO.md`. Keep it in sync when finishing or
-  adding work.
+- Jaein's own running to-do list: `TODO.md`, shared by every session. Read it at
+  the start of a session, and update it when finishing or adding work.
 
 The site was built over a long claude.ai conversation in phases. Phases 1
 (skeleton) and 2 (content features) are done, plus LiveLab and citations.
@@ -89,6 +89,7 @@ build from that folder too. For visual changes, look at the page in a browser
 | Embeds for MDX posts | `src/components/LiveDemo.astro`, `CodeTabs.astro`, `Notebook.astro` |
 | Portfolio demos (imported directly by their posts) | `src/components/portfolio/` |
 | Models behind them, with tests (run by `test:livelab`) | `src/portfolio/` |
+| Shows a `[region]` of a model's code in a post | `src/components/SourceCode.astro` |
 | Skill map | `src/data/skills.yaml`, `src/lib/skills.ts`, `src/components/SkillMap.astro` |
 | Citations | `src/lib/references.ts`, `src/components/References.astro` |
 | Algorithms repo (submodule) | `algorithms/` |
@@ -127,6 +128,7 @@ Everything is a tag; some tags are *featured* as menus.
   part, including projects (implementations live in series alongside notes).
 - **Projects**: `type: project`, optional `status`, `github` (owner/repo),
   `demo` (URL), `thumbnail`, `period`, `role`, `report` (`file` in `public/`, `label`).
+  Any post can have `links` (a list of `label` and `url`).
 - **Books**: separate collection. Status `reading | finished | want-to-read |
   paused` (all public), `rating` 0 to 5 in 0.5 steps, `recommended: true`,
   topics from the same vocabulary, optional `series`. Posts link to a book with

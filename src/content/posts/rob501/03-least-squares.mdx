@@ -1,0 +1,130 @@
+---
+title: "Least Squares, from Projection to Kalman Filter"
+date: 2026-12-29
+summary: "Why the best fit is a projection, how to compute it safely, and how updating it one measurement at a time leads to the Kalman filter."
+type: study-note
+topics: [math, estimation, kalman-filter]
+series: rob501
+seriesPart: 3
+references:
+  - book: rob501-textbook
+---
+
+import LeastSquaresDemo from '../../../components/portfolio/LeastSquaresDemo.astro';
+import SourceCode from '../../../components/SourceCode.astro';
+
+You have more measurements than unknowns, and they disagree a little. No answer
+satisfies all of them, so which one is best? Least squares picks the one with the
+smallest total squared error.
+
+<LeastSquaresDemo />
+
+## The problem
+
+Stack the measurements into $b \in \mathbb{R}^m$ and write the model as $Ax$, with
+unknowns $x \in \mathbb{R}^n$ and $m > n$. To fit a line $y = \theta_1 t + \theta_0$,
+each measurement gives one row:
+
+$$
+A = \begin{bmatrix} t_1 & 1 \\ \vdots & \vdots \\ t_m & 1 \end{bmatrix}, \quad
+x = \begin{bmatrix} \theta_1 \\ \theta_0 \end{bmatrix}, \quad
+b = \begin{bmatrix} y_1 \\ \vdots \\ y_m \end{bmatrix}
+$$
+
+We want
+
+$$
+\hat x = \arg\min_x \lVert Ax - b \rVert_2^2 .
+$$
+
+## The best fit is a projection
+
+As $x$ varies, $Ax$ covers the column space of $A$, which is a flat subspace of
+$\mathbb{R}^m$. Usually $b$ isn't in it. The closest point is directly below $b$,
+where the error is perpendicular to the subspace. So the residual must be
+orthogonal to every column of $A$:
+
+$$
+A^\top (b - A\hat x) = 0 \quad\Longrightarrow\quad A^\top A \, \hat x = A^\top b .
+$$
+
+These are the **normal equations**. To see that nothing does better, take any other
+$x$ and split its error into two perpendicular parts:
+
+$$
+\lVert Ax - b \rVert^2 = \lVert A(x - \hat x) \rVert^2 + \lVert A\hat x - b \rVert^2
+\;\ge\; \lVert A\hat x - b \rVert^2 .
+$$
+
+The solution is unique exactly when the columns of $A$ are linearly independent,
+because then $A^\top A$ is invertible. For a line, that means at least two different
+values of $t$. In the demo, the whole fit is a 2 × 2 system:
+
+<SourceCode file="least-squares.ts" region="batch" />
+
+## Computing it safely
+
+Forming $A^\top A$ squares the condition number: $\kappa(A^\top A) = \kappa(A)^2$. So
+if solving with $A$ would cost 4 digits of accuracy, going through $A^\top A$ can cost
+8. QR factorization avoids this. With $A = QR$, where $Q$ has orthonormal columns and $R$
+is upper triangular,
+
+$$
+A^\top A \hat x = A^\top b
+\;\Longrightarrow\; R^\top R \, \hat x = R^\top Q^\top b
+\;\Longrightarrow\; R \, \hat x = Q^\top b ,
+$$
+
+which is solved by back substitution. The notebook below shows the difference on a
+polynomial fit. In practice, call `np.linalg.lstsq`, which uses the singular value
+decomposition.
+
+## When some measurements are better than others
+
+Suppose $b = Ax + \varepsilon$, where the noise has zero mean and covariance
+$\Sigma \succ 0$. Weight each error by how much you trust it:
+
+$$
+\hat x = \arg\min_x \; (b - Ax)^\top \Sigma^{-1} (b - Ax)
+= (A^\top \Sigma^{-1} A)^{-1} A^\top \Sigma^{-1} b .
+$$
+
+Among all linear unbiased estimators, this one has the smallest covariance:
+
+$$
+\operatorname{cov}(\hat x) = (A^\top \Sigma^{-1} A)^{-1} .
+$$
+
+Squared error has a weakness too. An error twice as large costs four times as much,
+so one bad point can drag the line far away. Try "Add an outlier" in the demo.
+
+## One measurement at a time
+
+A robot gets measurements in a stream, and solving the whole problem again each
+time is wasteful. Keep the current estimate $\hat x_k$ and its covariance $P_k$. When
+a measurement $y = C x + \varepsilon$ with variance $R$ arrives, update them:
+
+$$
+\begin{aligned}
+K &= P_k C^\top (C P_k C^\top + R)^{-1} \\
+\hat x_{k+1} &= \hat x_k + K (y - C \hat x_k) \\
+P_{k+1} &= (I - K C) P_k
+\end{aligned}
+$$
+
+This is **recursive least squares**. The gain $K$ decides how far to move toward the
+new measurement: far when the estimate is uncertain ($P$ is large), and little when
+the measurement is noisy ($R$ is large). The matrix inversion lemma turns the big
+inverse into this small one, the size of a single measurement. The answer matches
+the batch solution, up to the effect of the initial guess.
+
+It is also the measurement update of the **Kalman filter**. The filter adds one
+thing: between measurements the state moves, $x_{k+1} = F x_k + w$, so there is a
+prediction step in which the uncertainty grows, $P \leftarrow F P F^\top + Q$.
+
+## The notebook
+
+A line fit, the normal equations against QR, and recursive least squares converging
+to the batch answer:
+
+<Notebook src="rob501/least-squares.ipynb" />

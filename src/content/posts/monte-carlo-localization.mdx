@@ -1,0 +1,144 @@
+---
+title: "Particle Filters and Monte Carlo Localization"
+date: 2026-12-29
+summary: "How a robot finds itself on a map with a cloud of guesses, with a filter you can run, break, and rescue in the browser."
+type: study-note
+topics: [estimation, navigation, statistics-probability]
+references:
+  - title: Probabilistic Robotics
+    authors: [Sebastian Thrun, Wolfram Burgard, Dieter Fox]
+    venue: MIT Press
+    year: 2005
+    chapter: "Sections 4.3 and 8.3"
+    note: The particle filter, and MCL with its extensions.
+  - title: "Monte Carlo Localization for Mobile Robots"
+    authors: [Frank Dellaert, Dieter Fox, Wolfram Burgard, Sebastian Thrun]
+    venue: IEEE International Conference on Robotics and Automation (ICRA)
+    year: 1999
+    pages: 1322–1328
+    doi: 10.1109/ROBOT.1999.772544
+    note: The original MCL paper.
+---
+
+import MclDemo from '../../components/portfolio/MclDemo.astro';
+import SourceCode from '../../components/SourceCode.astro';
+
+A robot has a map, wheels that slip a little, and a sensor that's slightly
+wrong. Where is it? Monte Carlo localization (MCL) answers with a crowd: scatter
+many guesses over the map, move them all the way the robot moves, and keep the
+ones that agree with what the robot sees.
+
+<MclDemo />
+
+## The idea
+
+Localization means estimating the robot's pose $x_t = (x, y, \theta)$ from its
+commands $u_{1:t}$, its measurements $z_{1:t}$, and a map $m$. A Bayes filter
+keeps a whole distribution over poses, the *belief*, instead of one answer:
+
+$$
+bel(x_t) = \eta \; p(z_t \mid x_t, m) \int p(x_t \mid u_t, x_{t-1}) \, bel(x_{t-1}) \, dx_{t-1}
+$$
+
+The integral moves the belief with the command. The factor in front of it favors
+poses that explain the measurement, and $\eta$ makes it all sum to one.
+
+That integral rarely has a neat solution. A Kalman filter gets one by assuming
+the belief is a single Gaussian, which can't say "I'm in one of these two rooms."
+A particle filter represents the belief with samples instead:
+
+$$
+\mathcal{X}_t = \{x_t^{[1]}, \dots, x_t^{[M]}\}
+$$
+
+Where there are many particles, the robot is likely to be. Several clusters are
+fine, so the robot can start with no idea where it is. MCL is this filter applied
+to a robot on a known map.
+
+## The algorithm
+
+Each round has three steps. The code is what the demo above runs.
+
+### 1. Move every particle
+
+Draw each particle's new pose from the motion model,
+$x_t^{[k]} \sim p(x_t \mid u_t, x_{t-1}^{[k]})$. Every particle gets its own noise,
+so the cloud spreads out as the robot drives without looking.
+
+<SourceCode file="range-mcl.ts" region="motion" />
+
+### 2. Weight by the measurement
+
+Ask of each particle: if the robot were here, how likely is this scan? That's its
+weight, $w_t^{[k]} = p(z_t \mid x_t^{[k]}, m)$.
+
+The robot measures the distance to the nearest wall in eight directions. For each
+particle, the code traces the same eight rays on the map and compares lengths.
+
+<SourceCode file="range-mcl.ts" region="sensor" />
+
+Two choices matter here. The model is less certain than the real sensor, and it
+leaves some probability for random readings. With a model that's too confident, a
+particle that's nearly right gets almost no weight, and the filter throws away its
+best guesses.
+
+### 3. Resample
+
+Draw a new set of particles in proportion to weight. Good guesses are copied and
+bad ones disappear, so the computation goes where the robot might be.
+
+<SourceCode file="range-mcl.ts" region="resample" />
+
+This is the *low variance sampler*. It uses one random number and steps through
+the weights at even intervals, so if all the weights are equal, every particle
+survives exactly once. Independent draws would lose some by chance.
+
+Resampling also loses variety each time. The demo resamples only when the
+effective number of particles is less than half:
+
+$$
+M_\text{eff} = \frac{1}{\sum_k \left(w^{[k]}\right)^2} < \frac{M}{2}
+$$
+
+## The kidnapped robot
+
+Once the particles gather in one place, there are none anywhere else. If the robot
+is picked up and moved, or the filter settled on the wrong room, no particle is
+near the truth and resampling can't invent one.
+
+The fix is to add a few random particles when the scans stop making sense. The
+filter tracks how well scans match in the short term and in the long term, and adds
+random particles with probability
+
+$$
+\max\left(0,\; 1 - \frac{w_\text{fast}}{w_\text{slow}}\right)
+$$
+
+<SourceCode file="range-mcl.ts" region="correct" />
+
+Here is the demo's filter with 1,000 particles over 12 random seeds. Each run began
+with no idea of the robot's position, and the robot was moved after 90 seconds. "Found" means the best guess was within half a meter.
+
+| | Found at 90 s | Found again 60 s after being moved |
+|---|---|---|
+| With random particles | 12 of 12 | 12 of 12 |
+| Without | 9 of 12 | 0 of 12 |
+
+One detail matters in practice: take the average *before* adding random
+particles. Otherwise a few of them on the far side of the building pull the best
+guess away from a robot the filter has actually found.
+
+## Things to try
+
+1. **Watch it start.** Press Run. Several clusters survive for a while, because
+   rooms look alike until the robot has seen enough.
+2. **Kidnap the robot** with random particles on, then off.
+3. **Use 100 particles.** They cover the building so thinly that there may be none
+   near the robot to begin with.
+
+## When the sensor sees almost nothing
+
+Range scans make this easy. My [undergraduate thesis](/posts/pf-localization-prediction/)
+used a particle filter with a sensor that only reports whether the robot is on sand or
+rock and is wrong 20% of the time. Then the map decides everything, and the
+question becomes whether you can tell in advance how well the filter will do.

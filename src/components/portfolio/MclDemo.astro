@@ -1,0 +1,191 @@
+---
+/** Monte Carlo localization in a building. The filter is in src/portfolio/range-mcl.ts. */
+---
+
+<figure class="livelab-embed" data-pagefind-ignore>
+  <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: Monte Carlo localization</span></figcaption>
+  <div class="lab pf-demo" data-mcl-demo>
+    <div class="lab-toolbar">
+      <div class="lab-group" role="group" aria-label="Simulation">
+        <button type="button" class="lab-button lab-primary" data-action="run">Run</button>
+        <button type="button" class="lab-button" data-action="scatter">Forget position</button>
+        <button type="button" class="lab-button" data-action="kidnap">Kidnap robot</button>
+      </div>
+      <div class="lab-group" role="group" aria-label="Filter">
+        <label class="lab-field"><span>Particles</span>
+          <select data-control="count"><option>100</option><option>300</option><option selected>1000</option><option>3000</option></select>
+        </label>
+        <label class="pf-check"><input type="checkbox" checked data-control="recovery" /> Add random particles when lost</label>
+      </div>
+    </div>
+    <canvas class="lab-canvas pf-click" data-map role="img" aria-label="Floor plan with the robot, its range scan, and the particles"></canvas>
+    <p class="lab-status" aria-live="polite" data-status>Press Run. The robot doesn't know where it is.</p>
+    <ul class="lab-legend" aria-label="Legend">
+      <li><span class="lab-swatch" style="background: var(--pf-mark)"></span>Robot and its range scan</li>
+      <li><span class="lab-swatch" style="background: var(--accent)"></span>Particles</li>
+      <li><span class="lab-swatch" style="background: var(--pf-estimate)"></span>Filter's best guess</li>
+    </ul>
+    <p class="pf-plot-title">Localization error: <output data-error>0.00</output> m</p>
+    <canvas data-plot role="img" aria-label="Localization error over the last minute"></canvas>
+    <p class="lab-hint">Click anywhere on the map to move the robot there without telling the filter.</p>
+  </div>
+</figure>
+
+<script>
+  import { BEAMS, DT, HEIGHT, RangeLocalization, SENSE_EVERY, WALLS, WIDTH } from '../../portfolio/range-mcl';
+  import { colorReader, fitCanvas, redrawOn } from '../../portfolio/canvas';
+
+  const WINDOW = Math.round(60 / (DT * SENSE_EVERY)); // scans in one minute
+  const SPEEDUP = 2; // simulated seconds per real second
+
+  document.querySelectorAll<HTMLElement>('[data-mcl-demo]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const map = q<HTMLCanvasElement>('[data-map]');
+    const plot = q<HTMLCanvasElement>('[data-plot]');
+    const runButton = q<HTMLButtonElement>('[data-action="run"]');
+    const count = q<HTMLSelectElement>('[data-control="count"]');
+    const recovery = q<HTMLInputElement>('[data-control="recovery"]');
+    const color = colorReader(root);
+    const sim = new RangeLocalization(1000, 4);
+    let running = false;
+    let frame = 0;
+    let last = 0;
+    let owed = 0;
+    let scale = 1;
+    let shown = '';
+
+    function draw() {
+      const width = root.clientWidth;
+      if (!width) return;
+      scale = width / WIDTH;
+      const ctx = fitCanvas(map, width, HEIGHT * scale);
+      const X = (x: number) => x * scale;
+      const Y = (y: number) => (HEIGHT - y) * scale;
+      const mark = color('--pf-mark');
+      ctx.fillStyle = color('--lab-free');
+      ctx.fillRect(0, 0, width, HEIGHT * scale);
+
+      const { robot } = sim;
+      ctx.strokeStyle = mark;
+      ctx.globalAlpha = 0.45;
+      ctx.beginPath();
+      for (let i = 0; i < BEAMS; i++) {
+        const a = robot.theta + (i * 2 * Math.PI) / BEAMS;
+        ctx.moveTo(X(robot.x), Y(robot.y));
+        ctx.lineTo(X(robot.x + sim.scan[i] * Math.cos(a)), Y(robot.y + sim.scan[i] * Math.sin(a)));
+      }
+      ctx.stroke();
+
+      ctx.globalAlpha = 0.5;
+      ctx.strokeStyle = color('--accent');
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (const p of sim.particles) {
+        ctx.moveTo(X(p.x), Y(p.y));
+        ctx.lineTo(X(p.x) + 6 * Math.cos(p.theta), Y(p.y) - 6 * Math.sin(p.theta));
+      }
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+
+      ctx.strokeStyle = color('--text-strong');
+      ctx.lineWidth = 3;
+      ctx.lineCap = 'square';
+      ctx.beginPath();
+      for (const [x1, y1, x2, y2] of WALLS) {
+        ctx.moveTo(X(x1), Y(y1));
+        ctx.lineTo(X(x2), Y(y2));
+      }
+      ctx.stroke();
+
+      const body = (p: { x: number; y: number; theta: number }, c: string, r: number, fill: boolean) => {
+        ctx.strokeStyle = ctx.fillStyle = c;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(X(p.x), Y(p.y), r, 0, 2 * Math.PI);
+        if (fill) ctx.fill();
+        ctx.moveTo(X(p.x), Y(p.y));
+        ctx.lineTo(X(p.x) + 1.8 * r * Math.cos(p.theta), Y(p.y) - 1.8 * r * Math.sin(p.theta));
+        ctx.stroke();
+      };
+      body(robot, mark, Math.max(5, 0.25 * scale), true);
+      body(sim.estimate, color('--pf-estimate'), Math.max(8, 0.42 * scale), false);
+      drawPlot(width);
+
+      const e = sim.error();
+      q('[data-error]').textContent = e.toFixed(2);
+      runButton.textContent = running ? 'Pause' : 'Run';
+      const text = !running
+        ? sim.step ? 'Paused.' : "Press Run. The robot doesn't know where it is."
+        : e < 0.5 ? 'Localized: the best guess is within half a meter of the robot.' : 'Lost: the particles are still looking for a place that matches the scans.';
+      if (text !== shown) q('[data-status]').textContent = shown = text;
+    }
+
+    function drawPlot(width: number) {
+      const height = 110;
+      const ctx = fitCanvas(plot, width, height);
+      const recent = sim.errors.slice(-WINDOW);
+      const max = Math.max(2, Math.ceil(Math.max(0, ...recent)));
+      const left = 34;
+      const Y = (v: number) => height - 20 - (v / max) * (height - 28);
+      ctx.font = '11px system-ui, sans-serif';
+      ctx.textAlign = 'right';
+      ctx.strokeStyle = color('--border');
+      ctx.fillStyle = color('--muted');
+      for (const v of [0, max]) {
+        ctx.beginPath();
+        ctx.moveTo(left, Y(v));
+        ctx.lineTo(width, Y(v));
+        ctx.stroke();
+        ctx.fillText(`${v} m`, left - 5, Y(v) + 4);
+      }
+      ctx.fillText('last 60 s', width, height - 5);
+      ctx.strokeStyle = color('--pf-estimate');
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      recent.forEach((v, i) => {
+        const x = left + (i / (WINDOW - 1)) * (width - left);
+        if (i) ctx.lineTo(x, Y(v));
+        else ctx.moveTo(x, Y(v));
+      });
+      ctx.stroke();
+    }
+
+    function loop(now: number) {
+      owed = Math.min(0.3, owed + ((now - last) / 1000) * SPEEDUP);
+      last = now;
+      while (owed >= DT) {
+        sim.advance();
+        owed -= DT;
+      }
+      draw();
+      if (running) frame = requestAnimationFrame(loop);
+    }
+
+    runButton.addEventListener('click', () => {
+      running = !running;
+      cancelAnimationFrame(frame);
+      if (running) {
+        last = performance.now();
+        frame = requestAnimationFrame(loop);
+      } else draw();
+    });
+    const scatter = () => {
+      sim.scatter(Number(count.value));
+      draw();
+    };
+    q('[data-action="scatter"]').addEventListener('click', scatter);
+    count.addEventListener('change', scatter);
+    recovery.addEventListener('change', () => (sim.recovery = recovery.checked));
+    q('[data-action="kidnap"]').addEventListener('click', () => {
+      // Somewhere far away: the opposite end of the building.
+      sim.kidnap(sim.robot.x > WIDTH / 2 ? 2.5 : 16, sim.robot.y > HEIGHT / 2 ? 2.5 : 9.5);
+      draw();
+    });
+    map.addEventListener('click', (e) => {
+      const box = map.getBoundingClientRect();
+      sim.kidnap((e.clientX - box.left) / scale, HEIGHT - (e.clientY - box.top) / scale);
+      draw();
+    });
+    redrawOn(root, draw);
+  });
+</script>

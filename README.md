@@ -335,6 +335,8 @@ role: Undergraduate thesis          # course, lab, or role
 status: complete                    # planned, in-progress, complete
 github: owner/repo                  # Source button
 report: { file: /docs/thesis.pdf, label: Thesis (PDF) }   # a PDF in public/
+links:                               # any other links, on any type of post
+  - { label: OAKTrust, url: https://example.org }
 ```
 
 Demos for project posts are in `src/components/portfolio/`; the models behind
@@ -345,7 +347,7 @@ post.
 
 The skill map on the home page comes from `src/data/skills.yaml`: groups of
 skills, and the work that used them. Add a skill to a group, then list it under
-the work where you used it.
+the work where you used it. Skills linked to work are marked with a dot.
 
 ## Build checks
 

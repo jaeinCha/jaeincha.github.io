@@ -3,9 +3,13 @@
  * src/data/livelab.yaml. Add one line here per new demo.
  */
 import AStarDemo from '../components/demos/AStarDemo.astro';
+import BfsDfsDemo from '../components/demos/BfsDfsDemo.astro';
+import DijkstraDemo from '../components/demos/DijkstraDemo.astro';
 import CartPoleDemo from '../components/demos/CartPoleDemo.astro';
 
 export const DEMO_COMPONENTS: Record<string, typeof AStarDemo> = {
+  'bfs-dfs': BfsDfsDemo,
+  dijkstra: DijkstraDemo,
   astar: AStarDemo,
   ppo: CartPoleDemo,
 };
@@ -17,6 +21,8 @@ export const DEMO_COMPONENTS: Record<string, typeof AStarDemo> = {
  */
 const learningAssets = import.meta.glob('/learning/assets/cartpole.xml', { query: '?raw', import: 'default' });
 export const DEMO_AVAILABLE: Record<string, boolean> = {
+  'bfs-dfs': true,
+  dijkstra: true,
   astar: true,
   ppo: Object.keys(learningAssets).length > 0,
 };

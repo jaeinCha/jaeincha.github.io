@@ -30,6 +30,7 @@ const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' } as co
         <p class="project-links">
           <a href={postUrl(p)}>Article</a>
           {p.data.report && <a href={p.data.report.file}>{p.data.report.label}</a>}
+          {p.data.links.map((l) => <a href={l.url}>{l.label}</a>)}
           {p.data.demo && <a href={p.data.demo}>Demo</a>}
           {p.data.github && <a href={githubUrl(p.data.github)}>Source</a>}
         </p>

@@ -18,18 +18,10 @@ references:
     note: The original A* paper.
   - book: sample-planning-algorithms
     chapter: Section 2.2
-# Remove this line once the algorithms submodule is set up (see the README).
-draft: true
 ---
 
-{/*
-  SAMPLE POST. This shows the format for LiveLab posts: a live demo, the idea,
-  the math, the code from the robotics-algorithms repo, and references. The
-  explanation below is a starting point; rewrite it in your own words.
-*/}
-
 A* finds the lowest-cost path between two cells on a grid. It explores the
-same way Dijkstra's algorithm does, but uses a guess of the remaining distance
+same way [Dijkstra's algorithm](/posts/livelab/planning/dijkstra/) does, but uses a guess of the remaining distance
 to explore toward the goal first.
 
 <LiveDemo name="astar" />
@@ -50,8 +42,6 @@ keeps the cells it has reached but not yet explored in a priority queue, the
 With $h(n) = 0$, the search ignores the goal's direction and becomes Dijkstra's
 algorithm. Try **Heuristic: None** in the demo and compare how many cells each
 one expands.
-
-{/* Your notes: what clicked for you, where you got stuck. */}
 
 ## When the path is optimal
 

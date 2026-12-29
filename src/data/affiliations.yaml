@@ -7,11 +7,17 @@
 #   name:          lab, team, school, or department (required)
 #   organization:  the university or company it belongs to
 #   role:          what you did there
-#   years:         e.g. 2021–2022, or 2026– for ongoing
+#   years:         e.g. 2021–2022, or 2026–present
 #   url:           its web page ('' to leave the link out)
 #   note:          a sentence or two about your time there
 
 Research:
+  - name: Robot Studio
+    organization: University of Michigan
+    role: Graduate research, Project Sprout
+    years: 2026
+    url: ''
+    note: Social behavior and personality for Sprout, a humanoid robot.
   - name: Aggie Autonomous Robotics Research Group (AARRG)
     organization: Texas A&M University
     role: Undergraduate thesis
@@ -29,7 +35,7 @@ Education:
   - name: Robotics Department
     organization: University of Michigan
     role: M.S. in Robotics
-    years: 2026–
+    years: 2026–present
     url: ''
     note: ''
   - name: Computer Engineering

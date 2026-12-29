@@ -23,9 +23,13 @@
     <div class="pf-split">
       <canvas class="lab-canvas" data-map role="img" aria-label="Map with the robot and its particles"></canvas>
       <div class="pf-side">
-        <p class="pf-figure"><output data-distance>0.00</output> m</p>
-        <p class="lab-hint">Average distance from the particles to the robot. Lower means the filter knows better where the robot is.</p>
-        <canvas data-plot role="img" aria-label="Average particle distance over time"></canvas>
+        <p class="pf-plot-title">Localization performance</p>
+        <dl class="pf-stats">
+          <div><dt>Now</dt><dd><output data-distance>0.00</output> m</dd></div>
+          <div><dt>Average so far</dt><dd><output data-mean>0.00</output> m</dd></div>
+        </dl>
+        <p class="lab-hint">Average distance from the particles to the robot, the measure used in the thesis. Lower is better.</p>
+        <canvas data-plot role="img" aria-label="Localization performance over time: average particle distance"></canvas>
         <p class="lab-hint" data-sensor></p>
       </div>
     </div>
@@ -119,6 +123,7 @@
 
       drawPlot();
       q('[data-distance]').textContent = sim.averageDistance().toFixed(2);
+      q('[data-mean]').textContent = (sim.history.reduce((s, v) => s + v, 0) / sim.history.length).toFixed(2);
       q('[data-sensor]').textContent = `Sensor reads: ${sim.reading ? 'rock' : 'sand'} (right 80% of the time)`;
       runButton.textContent = running ? 'Pause' : sim.done ? 'Run again' : sim.step ? 'Resume' : 'Run';
     }
@@ -159,12 +164,13 @@
 
     function status() {
       const d = sim.averageDistance();
+      const mean = (sim.history.reduce((s, v) => s + v, 0) / sim.history.length).toFixed(2);
       q('[data-status]').textContent = running
         ? 'Driving. Particles are resampled every 5 seconds.'
         : sim.done
           ? d < 1
-            ? 'Done. The particles stayed close to the robot on this map.'
-            : 'Done. The particles settled in the wrong place: other parts of the map produced similar readings.'
+            ? `Done. The particles ended ${d.toFixed(2)} m from the robot, and averaged ${mean} m over the drive.`
+            : `Done. The particles ended ${d.toFixed(2)} m from the robot (${mean} m on average): other parts of the map give similar readings.`
           : sim.step
             ? 'Paused.'
             : 'Press Run to drive the robot around the map.';

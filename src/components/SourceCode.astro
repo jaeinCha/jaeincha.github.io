@@ -1,0 +1,27 @@
+---
+/**
+ * Shows part of a model from src/portfolio/, so a post's code is the code its
+ * demo runs. `region` picks the lines between "[region <name>]" and
+ * "[endregion]" comments.
+ *
+ *   <SourceCode file="range-mcl.ts" region="motion" />
+ */
+import { Code } from 'astro-expressive-code/components';
+
+interface Props {
+  file: string;
+  region: string;
+}
+
+const { file, region } = Astro.props;
+const files = import.meta.glob('/src/portfolio/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const lines = files[`/src/portfolio/${file}`]?.split('\n');
+if (!lines) throw new Error(`SourceCode: src/portfolio/${file} not found.`);
+const begin = lines.findIndex((l) => l.includes(`[region ${region}]`));
+const end = lines.findIndex((l, i) => i > begin && l.includes('[endregion]'));
+if (begin < 0 || end < 0) throw new Error(`SourceCode: region "${region}" not found in ${file}.`);
+const body = lines.slice(begin + 1, end);
+const indent = Math.min(...body.filter((l) => l.trim()).map((l) => l.match(/^ */)![0].length));
+---
+
+<Code code={body.map((l) => l.slice(indent)).join('\n')} lang="ts" title={file} />

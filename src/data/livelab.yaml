@@ -53,13 +53,13 @@ demos:
   bfs-dfs:
     title: BFS and DFS
     area: planning
-    status: planned
-    summary: Uninformed search on a grid.
+    status: live
+    summary: Two simple searches that differ only in which cell they explore next.
   dijkstra:
     title: Dijkstra's algorithm
     area: planning
-    status: planned
-    summary: Lowest-cost paths with no heuristic.
+    status: live
+    summary: Lowest-cost paths when some ground is harder to cross.
   astar:
     title: A* search
     area: planning

@@ -14,12 +14,15 @@ export interface GridCase {
   goal: number;
   connectivity: 4 | 8;
   cost: number; // Infinity when there is no path
+  terrain: Uint8Array; // cost to enter each cell, 1 unless marked
+  counts: Record<string, number>; // extra expected numbers
 }
 
 export function parseGridCase(name: string, text: string): GridCase {
   let description = '';
   let connectivity: 4 | 8 = 4;
   let cost = Infinity;
+  const counts: Record<string, number> = {};
   const lines: string[] = [];
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
@@ -29,6 +32,7 @@ export function parseGridCase(name: string, text: string): GridCase {
       const m = body.match(/^(connectivity|cost):\s*(.*)$/);
       if (m?.[1] === 'connectivity') connectivity = Number(m[2]) === 8 ? 8 : 4;
       else if (m?.[1] === 'cost') cost = m[2] === 'none' ? Infinity : Number(m[2]);
+      else if (/^[a-z_]+: *\d+$/.test(body)) counts[body.split(':')[0]] = Number(body.split(':')[1]);
       else if (!description) description = body;
     } else {
       lines.push(line);
@@ -37,6 +41,7 @@ export function parseGridCase(name: string, text: string): GridCase {
   const rows = lines.length;
   const cols = lines[0]?.length ?? 0;
   const blocked = new Uint8Array(rows * cols);
+  const terrain = new Uint8Array(rows * cols).fill(1);
   let start = -1;
   let goal = -1;
   lines.forEach((row, r) => {
@@ -46,9 +51,10 @@ export function parseGridCase(name: string, text: string): GridCase {
       if (ch === '#') blocked[i] = 1;
       else if (ch === 'S') start = i;
       else if (ch === 'G') goal = i;
+      else if (ch >= '2' && ch <= '9') terrain[i] = Number(ch);
       else if (ch !== '.') throw new Error(`${name}: unknown cell "${ch}"`);
     });
   });
   if (start < 0 || goal < 0) throw new Error(`${name}: needs one S and one G`);
-  return { name, description, rows, cols, blocked, start, goal, connectivity, cost };
+  return { name, description, rows, cols, blocked, start, goal, connectivity, cost, terrain, counts };
 }

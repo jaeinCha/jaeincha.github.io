@@ -134,8 +134,11 @@ Decided in November 2026, before phase 3.
 - **Jaein writes the explanations**; Claude builds infrastructure,
   implementations, tests, demos, and post skeletons. Keep homework solutions
   out of the public repo.
-- The A* sample post is a draft until the submodule is set up, so the site
+- (Until December 2026) The A* sample post is a draft until the submodule is set up, so the site
   deploys whether or not the algorithms repo exists yet.
+
+- **Only complete posts are public** (Jaein's request, December 2026). Samples and
+  unfinished posts stay `draft: true`.
 
 ## Citations
 
@@ -158,7 +161,8 @@ Decided December 2026.
   The paper's PDF and the repo aren't linked; whether to add the PDF is
   undecided (see `TODO.md`).
 - **Skill map** links skills to where they were used, instead of rating them.
-  Skills on the CV with no linked project say so.
+  Linked skills are marked with a dot, with a legend; the rest say nothing
+  (Jaein's request).
 
 ## Simulation and robot learning
 

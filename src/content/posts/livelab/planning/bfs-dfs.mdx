@@ -1,0 +1,74 @@
+---
+title: "BFS and DFS"
+date: 2026-12-29
+summary: "Two searches that differ only in which cell they explore next. In Python and C++, with a live demo."
+type: implementation
+topics: [motion-planning, navigation]
+series: livelab-planning
+seriesPart: 1
+livelab: bfs-dfs
+github: jaeinCha/robotics-algorithms/planning/bfs-dfs
+references:
+  - book: sample-planning-algorithms
+    chapter: Section 2.2
+---
+
+A robot on a grid can move up, down, left, or right. How does it find a way to the
+goal? The simplest answer is to explore, keep a list of cells to visit next, and
+remember where you came from.
+
+<LiveDemo name="bfs-dfs" />
+
+## The idea
+
+Both searches keep a **frontier**: cells they've found but not explored yet. They
+take one out, look at its neighbors, and add the new ones. The only difference is
+which cell they take.
+
+- **Breadth-first search (BFS)** takes the oldest, so the frontier is a queue. It
+  explores everything one move away, then two moves away, and spreads out like a
+  ripple.
+- **Depth-first search (DFS)** takes the newest, so the frontier is a stack. It
+  follows one direction as far as it can, then backs up.
+
+## Which one finds a good path?
+
+BFS explores cells in order of distance. When it reaches the goal, no shorter route
+is left to find, so its path always has the **fewest moves**.
+
+DFS stops at the first route it stumbles on. In open space it can wander across the
+whole map to reach a goal a few cells away. Run both in the demo and compare the
+number of moves.
+
+| | BFS | DFS |
+|---|---|---|
+| Frontier | Queue | Stack |
+| Finds a path if there is one | Yes | Yes, on a finite map |
+| Fewest moves | Yes | No |
+| Time | $O(V + E)$ | $O(V + E)$ |
+
+Here $V$ is the number of cells and $E$ the number of moves between them. DFS is
+still useful when any answer will do, or when you need to visit everything, such as
+checking which parts of a map are connected.
+
+## Breadth-first search
+
+Cells are marked when they're **added** to the queue, so none is added twice.
+
+<CodeTabs python="planning/bfs-dfs/python/bfs_dfs.py" cpp="planning/bfs-dfs/cpp/bfs_dfs.hpp" region="bfs" />
+
+## Depth-first search
+
+Here cells are marked when they're **taken off** the stack. A cell can be waiting
+there more than once, and the latest copy is the one that counts.
+
+<CodeTabs python="planning/bfs-dfs/python/bfs_dfs.py" cpp="planning/bfs-dfs/cpp/bfs_dfs.hpp" region="dfs" />
+
+## Testing
+
+Python, C++, and the demo run the same cases. The fewest moves for each map was
+worked out separately, by relaxing every cell until nothing changed. The tests also
+compare how many cells each version explores, which catches differences in order.
+
+BFS assumes every move costs the same. When some ground is harder to cross, use
+[Dijkstra's algorithm](/posts/livelab/planning/dijkstra/).

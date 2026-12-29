@@ -9,7 +9,8 @@
 #   href:   any other page to link to, instead of post
 #   skills: skills used, written exactly as in the groups (the build checks)
 #
-# A skill that no work entry uses still shows, as "on my CV".
+# Skills used by a work entry are marked with a dot and can be selected. The rest
+# show without a mark.
 
 skills:
   Robotics:
@@ -18,7 +19,6 @@ skills:
     - Human-robot interaction
     - MuJoCo
     - PyBullet
-    - Isaac Lab
   Programming:
     - Python
     - C++
@@ -52,7 +52,7 @@ skills:
 
 work:
   - title: "Robot Studio: Project Sprout"
-    when: 2026–
+    when: 2026
     post: projects/robot-studio-sprout
     skills: [Python, ROS2, Human-robot interaction, Vision-language models]
   - title: Robot in a fire
@@ -67,14 +67,14 @@ work:
     when: 2026
     href: /livelab/ppo/
     skills: [Python, Reinforcement learning, Machine learning, MuJoCo, PyBullet]
-  - title: A* search
+  - title: Graph search (BFS, DFS, Dijkstra, A*)
     when: 2026
-    href: /livelab/astar/
+    href: /series/livelab-planning/
     skills: [Python, C++]
   - title: IBM, firmware engineer
     when: 2025–2026
     skills: [Firmware, Python]
-  - title: Undergraduate thesis
+  - title: "[Undergrad Thesis] Mobile Robot Localization Performance Prediction Based on Map Characterizations"
     when: 2024–2025
     post: pf-localization-prediction
     skills: [Python, ROS2, Localization, Machine learning, Scikit-learn, TensorFlow and Keras, Data analysis]

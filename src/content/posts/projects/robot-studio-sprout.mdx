@@ -1,24 +1,24 @@
 ---
 title: "Social Behavior for Sprout, a Humanoid Robot"
 date: 2026-12-03
-period: Sep 2026 – Present
+period: "2026"
 role: Graduate research, Robot Studio, University of Michigan
 summary: "Research on how a humanoid robot can hold a consistent character and behave naturally around people."
 type: project
 topics: [hri, navigation, perception, ros]
-status: in-progress
+status: complete
 thumbnail: ./thumb-sprout.svg
 ---
 
 import ApproachDemo from '../../../components/portfolio/ApproachDemo.astro';
 
-Sprout is a small humanoid robot. In Project Sprout at Robot Studio, we study
+Sprout is a small humanoid robot. In Project Sprout at Robot Studio, we studied
 what makes a robot like this feel natural to be around: how it carries itself,
 how it responds to people, and whether it stays the same character over time.
 
 <ApproachDemo />
 
-## What I work on
+## What I worked on
 
 - **Coming when called.** I implemented Sprout's "come here": it finds the person
   who called, walks over, and stops at a comfortable distance, facing them. Most
@@ -26,13 +26,48 @@ how it responds to people, and whether it stays the same character over time.
   mistaken for someone else.
 - **Expressive reactions.** I implemented moments where Sprout shows how it feels
   with sound, movement, and words together, rather than words alone.
-- **Staying in character.** I'm reviewing research on how the personality of a
+- **Staying in character.** I reviewed research on how the personality of a
   language model drifts over long conversations, and how to measure and prevent
   it.
-- **Interaction design.** I help define the robot's design principles, its social
+- **Interaction design.** I helped define the robot's design principles, its social
   traits, and its role with the people it meets, along with how to build them.
-- **Seeing who's there.** I work with vision-language models so Sprout can tell
+- **Seeing who's there.** I worked with vision-language models so Sprout could tell
   people apart and respond to each of them.
 
-This is ongoing research in a shared codebase, so there's no public code or paper
-yet.
+## Two ways to give a robot a personality
+
+A humanoid that talks through a language model needs to stay the same character from
+one moment to the next. I implemented Sprout's personality in two different ways.
+
+**One agent with a constitution.** A single agent decides everything Sprout says and
+does. It's given a written constitution to keep, which includes Sprout's design
+tenets.
+
+```mermaid
+flowchart LR
+  A[What's happening] --> B[One agent]
+  C["Constitution, including Sprout's design tenets"] --> B
+  B --> D[What Sprout says and does]
+```
+
+**A council of roles.** Several agents each play one side of Sprout's character, a bit
+like the emotions in the movie *Inside Out*. Each one comes up with its own response,
+then they vote on each other's, and the council's vote decides what Sprout does.
+
+```mermaid
+flowchart LR
+  A[What's happening] --> B1[Role 1]
+  A --> B2[Role 2]
+  A --> B3[Role 3]
+  B1 --> C["Each role proposes a response"]
+  B2 --> C
+  B3 --> C
+  C --> D["Roles vote on each other's responses"]
+  D --> E[What Sprout says and does]
+```
+
+The single agent keeps the whole character in one place. The council makes the
+different sides of the character explicit, and lets them disagree before Sprout acts.
+
+The research continues at Robot Studio in a shared codebase, so there's no public
+code here.

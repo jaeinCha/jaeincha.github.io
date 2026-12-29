@@ -6,6 +6,7 @@ type: study-note
 topics: [math, optimization]
 series: rob501
 seriesPart: 2
+draft: true
 ---
 
 Second part of the sample series. It has two topics, so it appears under both
