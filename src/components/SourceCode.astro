@@ -1,6 +1,6 @@
 ---
 /**
- * Shows part of a model from src/portfolio/, so a post's code is the code its
+ * Shows part of a model from src/portfolio/ (or src/manipulator/, with `dir`), so a post's code is the code its
  * demo runs. `region` picks the lines between "[region <name>]" and
  * "[endregion]" comments.
  *
@@ -10,13 +10,14 @@ import { Code } from 'astro-expressive-code/components';
 
 interface Props {
   file: string;
+  dir?: 'portfolio' | 'manipulator';
   region: string;
 }
 
-const { file, region } = Astro.props;
-const files = import.meta.glob('/src/portfolio/*.ts', { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
-const lines = files[`/src/portfolio/${file}`]?.split('\n');
-if (!lines) throw new Error(`SourceCode: src/portfolio/${file} not found.`);
+const { file, dir = 'portfolio', region } = Astro.props;
+const files = import.meta.glob(['/src/portfolio/*.ts', '/src/manipulator/*.ts'], { query: '?raw', import: 'default', eager: true }) as Record<string, string>;
+const lines = files[`/src/${dir}/${file}`]?.split('\n');
+if (!lines) throw new Error(`SourceCode: src/${dir}/${file} not found.`);
 const begin = lines.findIndex((l) => l.includes(`[region ${region}]`));
 const end = lines.findIndex((l, i) => i > begin && l.includes('[endregion]'));
 if (begin < 0 || end < 0) throw new Error(`SourceCode: region "${region}" not found in ${file}.`);

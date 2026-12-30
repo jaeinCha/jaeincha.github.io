@@ -340,7 +340,9 @@ links:                               # any other links, on any type of post
 ```
 
 Demos for project posts are in `src/components/portfolio/`; the models behind
-them, with tests, are in `src/portfolio/`. Import a demo at the top of an `.mdx`
+them, with tests, are in `src/portfolio/`. The warehouse robot's are in
+`src/manipulator/`: `robot.ts` holds its geometry, `model.ts` builds the MuJoCo
+model from it, `warehouse.ts` runs the task, and `view.ts` draws it with three.js. Import a demo at the top of an `.mdx`
 post.
 
 ## Skill map

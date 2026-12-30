@@ -140,6 +140,10 @@ Decided in November 2026, before phase 3.
 - **Only complete posts are public** (Jaein's request, December 2026). Samples and
   unfinished posts stay `draft: true`.
 
+- **The warehouse robot's code lives in this repo** (`src/manipulator/`), not a
+  submodule: it's TypeScript, so the browser and the tests run the same code.
+  three.js and MuJoCo only load when a visitor starts the simulation.
+
 ## Citations
 
 - Posts list sources in `references:`; books on the bookshelf are cited by

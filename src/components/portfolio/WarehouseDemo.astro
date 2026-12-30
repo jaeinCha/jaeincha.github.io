@@ -1,0 +1,174 @@
+---
+/**
+ * The warehouse robot in MuJoCo (WebAssembly), drawn with three.js. The robot's
+ * software is in src/manipulator/. MuJoCo (about 11 MB) and three.js only
+ * download when the visitor starts the simulation.
+ */
+import { Image } from 'astro:assets';
+import poster from '../../content/posts/projects/warehouse-overview.jpg';
+---
+
+<figure class="livelab-embed" data-pagefind-ignore>
+  <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: the full simulation</span></figcaption>
+  <div class="lab pf-demo" data-warehouse-demo>
+    <div class="lab-toolbar">
+      <div class="lab-group" role="group" aria-label="Simulation">
+        <button type="button" class="lab-button lab-primary" data-action="run">Start simulation</button>
+        <button type="button" class="lab-button" data-action="reset" disabled>Reset</button>
+        <label class="lab-field"><span>Speed</span>
+          <select data-control="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+        </label>
+        <label class="lab-field"><span>Camera</span>
+          <select data-control="camera"><option value="room">Whole room</option><option value="follow">Follow robot</option></select>
+        </label>
+      </div>
+    </div>
+    <div class="wh-stage">
+      <canvas role="img" aria-label="3D view of a mobile robot moving boxes from a pallet to a conveyor" hidden></canvas>
+      <Image src={poster} alt="" widths={[640, 1200]} sizes="(max-width: 800px) 100vw, 800px" loading="eager" data-poster />
+    </div>
+    <p class="lab-status" aria-live="polite" data-status>Press Start simulation to load MuJoCo (about 11 MB, downloaded once).</p>
+    <div class="wh-switches" role="group" aria-label="Turn parts of the robot's software on or off">
+      <label class="pf-check"><input type="checkbox" checked data-option="modelBased" /> Dynamics model in the controller</label>
+      <label class="pf-check"><input type="checkbox" checked data-option="useMarkers" /> Correct position with wall markers</label>
+      <label class="pf-check"><input type="checkbox" checked data-option="optimizePaths" /> Optimize arm paths</label>
+      <label class="pf-check"><input type="checkbox" checked data-plans /> Show plans</label>
+    </div>
+    <dl class="pf-stats wh-stats">
+      <div><dt>Boxes delivered</dt><dd data-out="boxes">0</dd></div>
+      <div><dt>Missed grabs</dt><dd data-out="misses">0</dd></div>
+      <div><dt>Gripper tracking error</dt><dd data-out="track">0 mm</dd></div>
+      <div><dt>Position estimate error</dt><dd data-out="located">0 mm</dd></div>
+    </dl>
+    <ul class="lab-legend" aria-label="Legend">
+      <li><span class="lab-swatch" style="background: #3d8bff"></span>Base path, and where the robot thinks it is</li>
+      <li><span class="lab-swatch" style="background: #ffd166"></span>Planner's arm path</li>
+      <li><span class="lab-swatch" style="background: #ff7a3d"></span>Optimized arm path</li>
+    </ul>
+    <p class="lab-hint">Drag to look around, and pinch or scroll with Ctrl to zoom. Turn a part off to see what it was doing.</p>
+  </div>
+</figure>
+
+<script>
+  import type { Warehouse as Sim, Options } from '../../manipulator/warehouse';
+  import type { WarehouseView as View } from '../../manipulator/view';
+
+  document.querySelectorAll<HTMLElement>('[data-warehouse-demo]').forEach((root) => {
+    const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+    const canvas = q<HTMLCanvasElement>('canvas');
+    const stage = q<HTMLElement>('.wh-stage');
+    const status = q<HTMLElement>('[data-status]');
+    const runButton = q<HTMLButtonElement>('[data-action="run"]');
+    const resetButton = q<HTMLButtonElement>('[data-action="reset"]');
+    const speed = q<HTMLSelectElement>('[data-control="speed"]');
+    const cameraMode = q<HTMLSelectElement>('[data-control="camera"]');
+    const plans = q<HTMLInputElement>('[data-plans]');
+    const switches = [...root.querySelectorAll<HTMLInputElement>('[data-option]')];
+    const out = (k: string, v: string) => {
+      const el = q<HTMLElement>(`[data-out="${k}"]`);
+      if (el.textContent !== v) el.textContent = v;
+    };
+
+    if (stage.clientWidth < 560) cameraMode.value = 'follow'; // the whole room doesn't fit
+
+    let sim: Sim | null = null;
+    let view: View | null = null;
+    let create: (() => Sim) | null = null;
+    let running = false;
+    let visible = true;
+    let frame = 0;
+    let last = 0;
+    let owed = 0;
+    let shownAt = 0;
+    let track = 0;
+
+    const options = () => Object.fromEntries(switches.map((s) => [s.dataset.option, s.checked])) as unknown as Options;
+
+    function draw(now = performance.now()) {
+      if (!sim || !view || !stage.clientWidth) return;
+      view.showPlans = plans.checked;
+      view.follow = cameraMode.value === 'follow';
+      view.render(sim, stage.clientWidth, stage.clientHeight);
+      track += 0.05 * (sim.trackingError() - track);
+      if (now - shownAt < 200) return; // slow enough to read
+      shownAt = now;
+      out('boxes', String(sim.delivered));
+      out('misses', String(sim.misses));
+      out('track', `${(1000 * track).toFixed(0)} mm`);
+      out('located', `${(1000 * sim.localizationError()).toFixed(0)} mm`);
+      if (status.textContent !== sim.status) status.textContent = sim.status;
+    }
+
+    function tick(now: number) {
+      frame = 0;
+      if (!sim) return;
+      if (running) {
+        owed = Math.min(owed + Math.min(0.05, (now - last) / 1000) * Number(speed.value), 0.2);
+        const stop = performance.now() + 14; // leave time to draw on slow devices
+        while (owed >= 0.002 && performance.now() < stop) {
+          sim.step();
+          owed -= 0.002;
+        }
+      }
+      last = now;
+      draw(now);
+      schedule();
+    }
+    /** Keeps drawing while paused too, so the camera can move. */
+    const schedule = () => {
+      if (sim && visible && !document.hidden && !frame) frame = requestAnimationFrame(tick);
+    };
+
+    async function start() {
+      runButton.disabled = true;
+      status.textContent = 'Loading MuJoCo…';
+      try {
+        const [mujoco, { Warehouse }, { WarehouseView }] = await Promise.all([
+          import('@mujoco/mujoco').then((m) => m.default()),
+          import('../../manipulator/warehouse'),
+          import('../../manipulator/view'),
+        ]);
+        create = () => new Warehouse(mujoco, options(), 1 + Math.floor(Math.random() * 1000));
+        sim = create();
+        canvas.hidden = false;
+        view = new WarehouseView(canvas, sim);
+        // The page scrolls with the wheel, and Ctrl (or a pinch) zooms.
+        canvas.addEventListener('wheel', (e) => { if (!e.ctrlKey) e.stopImmediatePropagation(); }, { capture: true });
+        q<HTMLElement>('[data-poster]').hidden = true;
+      } catch (error) {
+        console.error(error);
+        sim?.delete();
+        sim = null;
+        canvas.hidden = true;
+        status.textContent = "The simulation couldn't start. It needs WebAssembly and WebGL.";
+        runButton.disabled = false;
+        return;
+      }
+      runButton.disabled = resetButton.disabled = false;
+      setRunning(true);
+    }
+
+    function setRunning(on: boolean) {
+      running = on;
+      runButton.textContent = on ? 'Pause' : 'Resume';
+      last = performance.now();
+      schedule();
+    }
+
+    runButton.addEventListener('click', () => (sim ? setRunning(!running) : void start()));
+    resetButton.addEventListener('click', () => {
+      if (!create) return;
+      sim?.delete();
+      sim = create();
+      track = owed = shownAt = 0;
+      setRunning(true);
+    });
+    switches.forEach((s) => s.addEventListener('change', () => sim && Object.assign(sim.options, options())));
+    document.addEventListener('visibilitychange', () => { last = performance.now(); schedule(); });
+    new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      last = performance.now();
+      schedule();
+    }).observe(stage);
+  });
+</script>

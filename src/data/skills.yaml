@@ -16,6 +16,9 @@ skills:
   Robotics:
     - ROS2
     - Localization
+    - Motion planning
+    - Trajectory optimization
+    - Robot control
     - Human-robot interaction
     - MuJoCo
     - PyBullet
@@ -51,6 +54,10 @@ skills:
     - FPGA
 
 work:
+  - title: Warehouse mobile manipulator
+    when: 2026
+    post: projects/warehouse-manipulator
+    skills: [MuJoCo, Motion planning, Trajectory optimization, Robot control, Localization, JavaScript]
   - title: "Robot Studio: Project Sprout"
     when: 2026
     post: projects/robot-studio-sprout
@@ -70,7 +77,7 @@ work:
   - title: Graph search (BFS, DFS, Dijkstra, A*)
     when: 2026
     href: /series/livelab-planning/
-    skills: [Python, C++]
+    skills: [Python, C++, Motion planning]
   - title: IBM, firmware engineer
     when: 2025–2026
     skills: [Firmware, Python]

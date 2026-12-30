@@ -89,6 +89,7 @@ build from that folder too. For visual changes, look at the page in a browser
 | Embeds for MDX posts | `src/components/LiveDemo.astro`, `CodeTabs.astro`, `Notebook.astro` |
 | Portfolio demos (imported directly by their posts) | `src/components/portfolio/` |
 | Models behind them, with tests (run by `test:livelab`) | `src/portfolio/` |
+| Warehouse robot: model, planning, control, 3D view | `src/manipulator/` (`robot.ts` holds the geometry; the MJCF, kinematics, and planner all read it) |
 | Shows a `[region]` of a model's code in a post | `src/components/SourceCode.astro` |
 | Skill map | `src/data/skills.yaml`, `src/lib/skills.ts`, `src/components/SkillMap.astro` |
 | Citations | `src/lib/references.ts`, `src/components/References.astro` |

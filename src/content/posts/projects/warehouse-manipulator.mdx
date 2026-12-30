@@ -1,0 +1,160 @@
+---
+title: "Warehouse Mobile Manipulator in MuJoCo"
+date: 2026-12-29
+period: Dec 2026
+role: Personal project
+summary: "A robot on wheels that finds its way around a warehouse, picks boxes off a stack, and sets them on a conveyor. Motion planning, control, and state estimation written from scratch, running in your browser."
+type: project
+topics: [manipulation, motion-planning, control, estimation, simulation]
+status: complete
+thumbnail: ./warehouse-scanner.jpg
+references:
+  - book: modern-robotics
+    note: Kinematics, dynamics, and computed torque control.
+  - title: "RRT-Connect: An Efficient Approach to Single-Query Path Planning"
+    authors: [James J. Kuffner, Steven M. LaValle]
+    venue: IEEE International Conference on Robotics and Automation (ICRA)
+    year: 2000
+    pages: 995–1001
+    doi: 10.1109/ROBOT.2000.844730
+  - title: "CHOMP: Gradient Optimization Techniques for Efficient Motion Planning"
+    authors: [Nathan Ratliff, Matt Zucker, J. Andrew Bagnell, Siddhartha Srinivasa]
+    venue: IEEE International Conference on Robotics and Automation (ICRA)
+    year: 2009
+    pages: 489–494
+    doi: 10.1109/ROBOT.2009.5152817
+---
+
+import WarehouseDemo from '../../../components/portfolio/WarehouseDemo.astro';
+import SourceCode from '../../../components/SourceCode.astro';
+
+Moving boxes sounds simple until a robot has to do it. It has to know where it is,
+get to the stack without scraping a shelf, reach into tight spaces, and hold steady
+when 8 kg suddenly hangs off its arm. This project builds that whole chain for a
+mobile manipulator: a wheeled base with a six-joint arm and a suction gripper, the
+kind of robot that unloads trucks and moves boxes in warehouses.
+
+<WarehouseDemo />
+
+The physics is MuJoCo, compiled to WebAssembly. The planning, control, and
+estimation code doesn't use a robotics library, and the page runs the same code as
+the tests.
+
+## The job
+
+The robot takes six boxes from a pallet to a conveyor, one at a time. A rack blocks
+the direct route, and a scanner arch over the conveyor leaves a narrow gap to reach
+through.
+
+![The robot pressing its suction gripper against the top box of a stack](./warehouse-pick.jpg)
+
+```mermaid
+flowchart LR
+  EKF["Where am I?<br/>EKF"] --> BASE["Base path<br/>A*"]
+  EKF --> CTRL
+  BASE --> TIME["Timing<br/>speed and acceleration limits"]
+  RRT["Arm path<br/>RRT-Connect"] --> OPT["Trajectory<br/>optimization"] --> TIME
+  TIME --> CTRL["Computed torque<br/>control"]
+  IK["Whole-body<br/>kinematics"] --> CTRL
+  CTRL --> SIM["MuJoCo"] --> EKF
+```
+
+## Five parts
+
+### 1. Kinematics: base and arm together
+
+The robot has nine joints, counting the base's three, but a gripper pose only needs
+six numbers. The three left over are useful. When the gripper moves in a straight
+line toward a box, the base rolls forward too, and the arm drifts back to a
+comfortable shape at the same time.
+
+With Jacobian $J$ and weights $W$ for how freely each joint moves, the joint
+velocities for a gripper velocity $v$ are
+
+$$
+\dot q = \dot q_0 + W J^\top (J W J^\top + \lambda^2 I)^{-1} (v - J \dot q_0),
+$$
+
+where $\dot q_0$ pulls toward the comfortable shape and $\lambda$ keeps the
+solution calm near singular poses.
+
+<SourceCode dir="manipulator" file="kinematics.ts" region="ik" />
+
+### 2. Motion planning: RRT-Connect and A*
+
+Folded for driving, the arm can't go straight to the conveyor: the box would hit
+the scanner. RRT-Connect grows one tree of safe poses from the start and one from the goal
+until they meet. The robot and the box it's holding are covered with spheres, so
+checking for collisions is a distance to each obstacle.
+
+The base plans its own route with the same [A*](/posts/livelab/planning/astar/) as my
+LiveLab post, then rounds the corners as much as the space allows.
+
+<SourceCode dir="manipulator" file="planning.ts" region="rrt" />
+
+### 3. Trajectory optimization
+
+RRT paths are safe but jagged. In the demo, the thin yellow line is the planner's path
+and the orange one is what the robot follows. The optimizer shortens the path, pushes it away
+from obstacles, and drops any step that would cause a collision. Then the path is
+timed to respect each joint's speed and acceleration limits.
+
+![The gripper holding a box under the scanner arch, with the planned path drawn in orange](./warehouse-scanner.jpg)
+
+<SourceCode dir="manipulator" file="trajectory.ts" region="optimize" />
+
+### 4. Control: computed torque
+
+The controller uses the robot's equations of motion to work out the torque that gives
+the acceleration it wants:
+
+$$
+\tau = M(q)\,(\ddot q_d + K_d \dot e + K_p e) + h(q, \dot q) + J^\top f_{\text{box}},
+$$
+
+where $e$ is the joint error, $M$ is the mass matrix, $h$ covers gravity and
+velocity effects, and $f_{\text{box}}$ is the force to carry the box. Turn the dynamics
+model off in the demo and the arm sags, because fixed gains only push back once
+there's already an error.
+
+<SourceCode dir="manipulator" file="warehouse.ts" region="control" />
+
+### 5. State estimation: an extended Kalman filter
+
+The wheels slip by 1 to 2%, so counting their turns slowly goes wrong. The filter
+predicts from the wheels, then corrects with the range and bearing to markers on the
+walls. The transparent blue shape in the demo is where the robot *thinks* it is. Without the
+markers, it drifts away from the real robot.
+
+<SourceCode dir="manipulator" file="ekf.ts" region="correct" />
+
+## What each part is worth
+
+I turned off one part at a time and ran the job three times each, with a limit of 250
+simulated seconds.
+
+| Setup | Boxes | Missed grabs | Time | Mean gripper error | Mean position error |
+|---|---|---|---|---|---|
+| Everything on | 6 of 6 | 0 | 194 s | 3 mm | 4 mm |
+| No path optimization | 6 of 6 | 0 | 210–213 s | 3 mm | 4 mm |
+| No wall markers | 6 of 6 | 0 | 195 s | 2 mm | 63 mm |
+| No dynamics model | 4 of 6 | 12 | over 250 s | 53 mm | 4 mm |
+
+- **The dynamics model matters most.** Without it, the arm sags several centimeters
+  and misses boxes.
+- **Optimization mostly saves time.** For the reach under the scanner, the
+  planner's path takes about 4 to 5 seconds and the optimized one takes 1.6.
+- **Drift is quiet.** Without markers the robot still finishes, because the gripper pad and the boxes
+  forgive a few centimeters. But nothing corrects the error, so tighter
+  tolerances would turn it into missed grabs.
+
+## What's simplified
+
+- The base slides in any direction like a robot on omnidirectional wheels. The wheels themselves
+  aren't simulated.
+- Suction is a rigid connection that switches on when the pad touches a box, so a box can't
+  slip off.
+- The robot knows where the boxes are. A real one would need to see them.
+- The controller uses exact masses. A real robot would have to estimate them.
+
+The robot is my own simple design. It isn't a model of any company's robot.

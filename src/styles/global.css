@@ -790,6 +790,16 @@ button.skillmap-node:hover { border-color: var(--accent); }
 .pf-drag { cursor: grab; touch-action: none; }
 .lab-canvas:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
+/* The warehouse simulation keeps its own dark background in both themes. */
+.wh-stage { position: relative; aspect-ratio: 16 / 9; border-radius: 6px; overflow: hidden; background: #1b212b; }
+.wh-stage canvas, .wh-stage img { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border: 0; object-fit: cover; }
+.wh-stage canvas { touch-action: pan-y; cursor: grab; }
+.wh-stage canvas:active { cursor: grabbing; }
+.wh-stage [hidden] { display: none; }
+.wh-switches { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.wh-stats { flex-wrap: wrap; }
+@media (max-width: 640px) { .wh-stage { aspect-ratio: 1; } }
+
 /* MOMO's screen keeps the robot's own colors in both themes. */
 .momo-stage { display: flex; flex-wrap: wrap; gap: 1.25rem; }
 .momo-screen {

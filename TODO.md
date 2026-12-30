@@ -115,6 +115,12 @@ classes, paper reading, research projects, and books.
       `sample-paper-review.md`, and `sample-draft.md`. All are drafts, so none is
       public. Only publish complete posts.
 
+## Warehouse robot
+
+- [ ] Check the post and rewrite it in my own words. Review the results table.
+- [ ] Ideas: a C++ or ROS 2 version, box detection from a simulated camera, and
+      wrong masses in the controller.
+
 ## Skills to add
 
 - [ ] Isaac Sim and Isaac Lab: add to `src/data/skills.yaml` once I've used them in a
