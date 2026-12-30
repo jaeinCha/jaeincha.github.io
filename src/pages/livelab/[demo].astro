@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
 import LiveDemo from '../../components/LiveDemo.astro';
 import { DEMOS, AREAS } from '../../lib/livelab';
 import { DEMO_AVAILABLE } from '../../livelab/demos';
@@ -18,17 +19,15 @@ const area = AREAS.find((a) => a.key === demo.area)!;
 const post = (await getPosts()).find((p) => p.data.livelab === demo.key);
 ---
 
-<BaseLayout title={`${demo.title}: LiveLab`} description={demo.summary} wide>
-  <header class="page-header">
-    <p class="crumb"><a href="/livelab/">LiveLab</a> / {area.title}</p>
-    <h1>{demo.title}</h1>
-    <p class="lede">{demo.summary}</p>
+<BaseLayout title={`${demo.title}: LiveLab`} description={demo.summary}>
+  <PageHead title={demo.title} lede={demo.summary}>
+    <p class="crumb" slot="crumb"><a href="/livelab/">LiveLab</a> / {area.title}</p>
     {post && (
       <ul class="post-links">
         <li><a class="button" href={postUrl(post)}>Read the post</a></li>
         {post.data.github && <li><a class="button" href={githubUrl(post.data.github)}>Source</a></li>}
       </ul>
     )}
-  </header>
+  </PageHead>
   <LiveDemo name={demo.key} bare />
 </BaseLayout>

@@ -4,9 +4,10 @@
  * renders this same component with a different starting filter, and the
  * buttons switch filters in place without reloading.
  */
-import Tags from './Tags.astro';
-import { getPosts, typeMenu, topicMenu, postUrl, formatDate } from '../lib/posts';
-import { TYPES, TOPICS } from '../lib/taxonomy';
+import DitherPicture from './DitherPicture.astro';
+import PageHead from './PageHead.astro';
+import { getPosts, typeMenu, topicMenu, postUrl, stamp } from '../lib/posts';
+import { SERIES, TYPES, TOPICS } from '../lib/taxonomy';
 
 interface Props {
   type?: string;
@@ -29,14 +30,13 @@ for (const p of posts) {
   byYear.set(y, [...(byYear.get(y) ?? []), p]);
 }
 
-const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
+const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'Posts';
 ---
 
 <div class="post-browser" data-post-browser data-initial-type={type} data-initial-topic={topic} data-labels={JSON.stringify({ ...TYPES, ...TOPICS })}>
-  <header class="page-header">
-    <h1 data-browser-heading>{heading}</h1>
-    <p class="lede">Study notes, paper reviews, projects, and journal entries.</p>
-  </header>
+  <PageHead title={heading} note={`${posts.length} posts`} lede="Study notes, paper reviews, projects, and journal entries.">
+    <span slot="title" data-browser-heading>{heading}</span>
+  </PageHead>
 
   <div class="quick-filters">
     <div class="filter-row" role="group" aria-label="Filter by type">
@@ -71,6 +71,8 @@ const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
   </div>
   <p class="browser-status" aria-live="polite" data-browser-status></p>
 
+  <div class="post-columns">
+  <div>
   {posts.length === 0 ? (
     <p class="empty">No posts yet.</p>
   ) : (
@@ -86,12 +88,12 @@ const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
               data-url={postUrl(p)}
               data-text={[p.data.title, p.data.summary, TYPES[p.data.type], ...p.data.topics.map((t) => TOPICS[t])].join(' ').toLowerCase()}
             >
-              <a class="post-row-title" href={postUrl(p)}>
-                {p.data.title}
+              <time class="stamp" datetime={p.data.date.toISOString()}>{stamp(p.data.date)}</time>
+              <div>
+                <a class="post-row-title" href={postUrl(p)} data-preview={p.id}>{p.data.title}</a>
                 {p.data.draft && <span class="draft-flag">Draft</span>}
-              </a>
-              <time class="post-row-date" datetime={p.data.date.toISOString()}>{formatDate(p.data.date, { month: 'short', day: 'numeric' })}</time>
-              <Tags type={p.data.type} topics={p.data.topics} />
+                <p>{TYPES[p.data.type]}{p.data.type !== 'journal' && `: ${p.data.topics.map((t) => TOPICS[t]).join(', ')}`}</p>
+              </div>
             </li>
           ))}
         </ul>
@@ -99,6 +101,25 @@ const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
     ))
   )}
   <p class="empty" hidden data-browser-empty>No posts match these filters. Clear a filter or change the search.</p>
+  </div>
+  <aside class="post-side">
+    <div class="post-previews" aria-hidden="true">
+      {posts.map((p, i) => (
+        <div class="post-preview" data-preview-for={p.id} hidden={i > 0}>
+          <div class="card-picture"><DitherPicture name={p.data.picture} size="card" thumbnail={p.data.thumbnail} /></div>
+          <p>{p.data.summary}</p>
+        </div>
+      ))}
+    </div>
+    <h2>Series</h2>
+    <ul class="side-series">
+      {Object.entries(SERIES).filter(([key]) => posts.some((p) => p.data.series === key)).map(([key, s]) => (
+        <li><a href={`/series/${key}/`}>{s.title}</a><p>{s.description}</p></li>
+      ))}
+    </ul>
+    <p><a href="/series/">All series</a></p>
+  </aside>
+  </div>
 </div>
 
 <script>
@@ -157,15 +178,8 @@ const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
       const url = path + (qs.size ? `?${qs}` : '');
       if (url !== location.pathname + location.search) history.replaceState(null, '', url);
 
-      // Keep the sidebar's current-page marker in step with the filters.
-      const key = state.type ? `type:${state.type}` : state.topic ? `topic:${state.topic}` : '';
-      document.querySelectorAll<HTMLElement>('[data-filter-link]').forEach((a) => {
-        if (a.dataset.filterLink === key) a.setAttribute('aria-current', 'page');
-        else a.removeAttribute('aria-current');
-      });
-
       const parts = [state.type && labelOf('type', state.type), state.topic && labelOf('topic', state.topic)].filter(Boolean);
-      heading.textContent = parts.length ? parts.join(' in ') : 'All posts';
+      heading.textContent = parts.length ? parts.join(' in ') : 'Posts';
     }
 
     let run = 0;
@@ -201,6 +215,15 @@ const heading = type ? `${TYPES[type]}` : topic ? TOPICS[topic] : 'All posts';
         apply();
       }),
     );
+
+    // Pointing at a post shows its picture on the right.
+    const previews = [...root.querySelectorAll<HTMLElement>('[data-preview-for]')];
+    for (const row of rows) {
+      const id = row.querySelector<HTMLElement>('[data-preview]')!.dataset.preview;
+      const show = () => previews.forEach((p) => (p.hidden = p.dataset.previewFor !== id));
+      row.addEventListener('pointerenter', show);
+      row.addEventListener('focusin', show);
+    }
 
     let timer: number | undefined;
     input.addEventListener('input', () => {

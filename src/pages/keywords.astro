@@ -5,6 +5,7 @@
  * Types and series are left out; they have their own places in the sidebar.
  */
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
 import { TOPICS } from '../lib/taxonomy';
 import { getPosts, count } from '../lib/posts';
 import { getBooks } from '../lib/books';
@@ -35,10 +36,7 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
 ---
 
 <BaseLayout title="Index" description="Every topic on the site, in alphabetical order.">
-  <header class="page-header">
-    <h1>Index</h1>
-    <p class="lede">Every topic on the site, in alphabetical order.</p>
-  </header>
+  <PageHead title="Index" lede="Every topic on the site, in alphabetical order." />
 
   {entries.length === 0 ? (
     <p class="empty">No topics yet.</p>

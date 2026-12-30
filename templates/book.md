@@ -6,6 +6,7 @@ title: Book title
 authors: [First Author, Second Author]
 # publisher: Publisher
 # year: 2020
+# pages: 300             # sets how thick the 3D book is
 # isbn: "9780000000000"
 # link: https://...
 # pdf: https://... or /docs/book.pdf   # then `npm run pdf-cover <name>` makes a cover from page 1

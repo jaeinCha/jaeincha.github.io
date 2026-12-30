@@ -2,11 +2,11 @@
 
 ## Design reference
 
-The layout and interface of this site are inspired by
+The first version of this site's layout and interface was inspired by
 [Tania Rascia's website](https://www.taniarascia.com)
 ([source](https://github.com/taniarascia/taniarascia.com)): the sidebar
 navigation, the blog page with quick-filter buttons above a search bar, the
-post-page table of contents, the light/dark toggle, and
+post-page table of contents, and
 project entries with Article / Demo / Source links.
 
 This site is a separate implementation in Astro. Her site's code is released
@@ -40,7 +40,7 @@ SOFTWARE.```
 
 - [Astro](https://astro.build) (MIT)
 - [Pagefind](https://pagefind.app) for search (MIT)
-- [Lucide](https://lucide.dev) icons (ISC)
-- [Simple Icons](https://simpleicons.org) brand icons (CC0 1.0)
-- [IBM Plex Sans](https://github.com/IBM/plex) via Fontsource (SIL Open Font License 1.1)
+- [Lucide](https://lucide.dev) icons (ISC), including the outline the GitHub icon is drawn from
+- Special Gothic, Special Gothic Expanded One, Bitcount Single, and Martian Mono
+  via [Fontsource](https://fontsource.org) (SIL Open Font License 1.1)
 - Book details and covers from [Open Library](https://openlibrary.org), fetched by `npm run add-book`

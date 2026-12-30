@@ -27,7 +27,7 @@ Engineering graduate of Texas A&M (minors in mathematics and statistics).
 
 The site was built over a long claude.ai conversation in phases. Phases 1
 (skeleton) and 2 (content features) are done, plus LiveLab and citations.
-Phase 3 (visual design pass) has not started. See `docs/roadmap.md`.
+Phase 3 (visual redesign) is done; its open items are in `TODO.md`. See `docs/roadmap.md`.
 
 ## How to work with Jaein
 
@@ -64,7 +64,7 @@ Before reporting any change as done: `npm run build`, `npm run check`, and
 `npm run test:livelab` must pass with 0 errors. For changes in
 `algorithms/` (the robotics-algorithms repo), run `pytest` and the CMake/ctest
 build from that folder too. For visual changes, look at the page in a browser
-(dev server) at desktop and phone widths, and in light and dark themes.
+(dev server) at desktop and phone widths, in black and white and in blue.
 
 ## Where things live
 
@@ -73,7 +73,7 @@ build from that folder too. For visual changes, look at the page in a browser
 | Types and topics (the tag vocabulary) | `src/data/taxonomy.yaml` |
 | Series registry | `src/data/series.yaml` |
 | Labs, teams, schools (About page) | `src/data/affiliations.yaml` |
-| Bio, timeline, social links, file paths, giscus IDs | `src/data/site.ts` |
+| Bio, social links, file paths, giscus IDs | `src/data/site.ts` |
 | Content schema and validation rules | `src/content.config.ts` |
 | Loads and checks the YAML files | `src/lib/taxonomy.ts`, `src/lib/affiliations.ts` |
 | Post and book helpers (sorting, menus, counts) | `src/lib/posts.ts`, `src/lib/books.ts` |
@@ -81,6 +81,13 @@ build from that folder too. For visual changes, look at the page in a browser
 | Books and covers | `src/content/books/`, `src/content/books/covers/` |
 | Photo, icon, resume, CV | `public/images/`, `public/docs/` |
 | All styles | `src/styles/global.css` |
+| Menu, footer, page title row | `src/components/Header.astro`, `Footer.astro`, `PageHead.astro` |
+| Logo and line icons | `src/assets/` (exported from `../redesign-source/site/export_site.py`), `src/components/LineIcon.astro` |
+| Dithered pictures | `public/images/dither/`, `src/lib/pictures.ts`, `src/components/DitherPicture.astro` |
+| Film look for the photo and covers | `src/lib/film.ts`, served by `src/pages/film/[image].jpg.ts` |
+| 3D books | `src/lib/book3d.ts`, `src/scripts/shelf.ts` |
+| Intro animation | `src/scripts/intro.ts` (replay with `/?intro`) |
+| Film and dithered looks of the live simulation | `src/manipulator/look.ts`, `src/components/SimLook.astro` |
 | Markdown pipeline (math, mermaid) | `astro.config.mjs` |
 | Code block settings | `ec.config.mjs` |
 | LiveLab registry (areas, live/planned algorithms) | `src/data/livelab.yaml`, loaded by `src/lib/livelab.ts` |
@@ -112,27 +119,27 @@ Pages: `/` home, `/posts/` (+ `/posts/type/<t>/`, `/posts/topic/<t>/`),
 Everything is a tag; some tags are *featured* as menus.
 
 - **Type**: exactly one per post. `study-note`, `paper-review`, `project`,
-  `implementation`, `journal`. All types appear in the sidebar and as filter
+  `implementation`, `journal`. All types appear as filter
   buttons. `implementation` is for LiveLab posts, so small algorithms don't
   crowd the Portfolio page.
 - **Topics**: one or more per post, keys from `taxonomy.yaml`.
-  - Topics under `topics:` are featured: sidebar (grouped under headings
-    Foundations / Core robotics / Beyond) and filter buttons. They appear once
+  - Topics under `topics:` are featured: they get filter buttons. They appear once
     a post uses them.
   - Topics under `more-topics:` are not featured: they work on posts and books,
     have their own filtered page, and appear in the Index, but not in the
-    sidebar or filter buttons.
+    filter buttons.
   - `journal` is a standalone topic (no heading). Journal posts write only
     `type: journal`; the topic is added automatically, and the post shows a
     single "Journal" tag. Journal appears once in filters (Type row only).
 - **Series**: `series: <key>` + `seriesPart: <n>`. Any type can be a series
   part, including projects (implementations live in series alongside notes).
 - **Projects**: `type: project`, optional `status`, `github` (owner/repo),
-  `demo` (URL), `thumbnail`, `period`, `role`, `report` (`file` in `public/`, `label`).
-  Any post can have `links` (a list of `label` and `url`).
+  `demo` (URL), `thumbnail`, `featured` (the large Portfolio card), `simulation` (adds the
+  "Dithered view" switch), `period`, `role`, `report` (`file` in `public/`, `label`).
+  Any post can have `picture` (a name in `public/images/dither/`) and `links` (a list of `label` and `url`).
 - **Books**: separate collection. Status `reading | finished | want-to-read |
   paused` (all public), `rating` 0 to 5 in 0.5 steps, `recommended: true`,
-  topics from the same vocabulary, optional `series`. Posts link to a book with
+  `pages` (sets the 3D book's thickness), topics from the same vocabulary, optional `series`. Posts link to a book with
   `book: <file-name>`. Book pages are labeled "Book review".
 - **References**: `references:` lists sources, either `{ book: <file>, chapter?,
   pages?, note? }` or `{ title, authors, year?, venue?, url?, doi?, chapter?,
@@ -154,16 +161,21 @@ a book's `finished` is before `started`; a YAML key is malformed.
 
 ## Design rules
 
-- **Reference**: the layout and UI are inspired by taniarascia.com (MIT).
+- **Reference**: the first version's layout and UI were inspired by taniarascia.com (MIT).
   Credit lives in `README.md` ("Design" section) and `CREDITS.md` only.
   **No credit line on the live site.** Don't copy her wording, images, logos,
   or other personal assets. Write copy fresh.
 - Do not take design cues from ropiens.tistory.com or robotics-study.github.io;
   Jaein referenced them for content only.
-- Current look (phase 1/2 baseline, not final): left sidebar on desktop, top
-  bar + drawer on phones; IBM Plex Sans for headings (Jaein likes it), system
-  font for body; **blue accent only** (the accent picker was removed);
-  light/dark toggle that follows the system by default.
+- Current look: film camera, retro, 1-bit dithering. Black background always;
+  off-white ink by default, blue (`data-ink="blue"`) with the Blue switch. See
+  "Visual redesign" in `docs/decisions.md`.
+- Drawn pictures are dithered and never scaled (scaling breaks the dots). Real
+  photos and book covers get the film look only, never dots.
+- Fonts: Special Gothic Expanded One (headings), Special Gothic (body), Bitcount
+  Single (date stamps), Martian Mono (code).
+- Log design changes in `../redesign-source/figma-changes.md` until Figma is
+  available again.
 - Copy style: plain, sentence case, specific. Missing data shows as a greyed
   "link needed" hint in dev and is hidden in production. Check production
   output never leaks these hints.
@@ -235,7 +247,7 @@ a book's `finished` is before `started`; a YAML key is malformed.
 - `package.json` overrides `lodash-es` to a patched version (mermaid pulls an
   old one). Keep `npm audit` at 0.
 - Images/PDFs in `public/` are detected at build time by
-  `src/lib/site-files.ts`; missing files fall back to initials or are hidden.
+  `src/lib/site-files.ts`; missing files are hidden.
 - `@mujoco/mujoco` (official WASM bindings, about 11 MB) is imported
   dynamically by the cart-pole demo, so it only downloads on Start.
 - `node --experimental-strip-types` (used by `test:livelab`) rejects
@@ -245,5 +257,5 @@ a book's `finished` is before `started`; a YAML key is malformed.
   build with a message; the deploy workflow checks out submodules.
 - Series banners say "Part N in <series>", not "Part N of M", because LiveLab
   series can have gaps while parts are written out of order.
-- Theme is set before paint by an inline script in `BaseLayout.astro` and
-  emits a `themechange` event that code blocks, mermaid, and giscus follow.
+- The Blue switch is applied before paint by an inline script in `BaseLayout.astro`
+  and emits a `themechange` event, which canvas demos use to redraw.

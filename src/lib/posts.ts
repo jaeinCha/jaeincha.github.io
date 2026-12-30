@@ -76,3 +76,6 @@ export function seriesMenu(posts: Post[]) {
 
 export const formatDate = (d: Date, opts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', year: 'numeric' }) =>
   d.toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' });
+
+/** A date like the stamp on a film photo: ’26 12 29. */
+export const stamp = (d: Date) => `’${d.toISOString().slice(2, 10).replaceAll('-', ' ')}`;

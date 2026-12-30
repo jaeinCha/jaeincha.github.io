@@ -4,6 +4,7 @@ subtitle: "On Robotics and Social Justice"
 authors: ["Tom Williams"]
 publisher: "MIT Press"
 year: 2025
+pages: 368
 isbn: "9780262554022"
 link: https://direct.mit.edu/books/oa-monograph/6069/Degrees-of-FreedomOn-Robotics-and-Social-Justice
 # cover: ./covers/degrees-of-freedom.jpg   # add an image file here

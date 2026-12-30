@@ -1,8 +1,8 @@
 ---
-import { getImage } from 'astro:assets';
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
 import Icon from '../../components/Icon.astro';
-import { getBooks, bookUrl, STATUS_LABEL, STATUS_ORDER } from '../../lib/books';
+import { getBooks, book3d, bookUrl, STATUS_LABEL, STATUS_ORDER } from '../../lib/books';
 import { TOPICS, TOPIC_GROUPS } from '../../lib/taxonomy';
 
 const books = await getBooks();
@@ -10,13 +10,10 @@ const books = await getBooks();
 const data = await Promise.all(
   books.map(async (b) => {
     const d = b.data;
-    const img = d.cover ? await getImage({ src: d.cover, width: 240 }) : null;
     return {
       id: b.id,
-      url: bookUrl(b),
-      title: d.title,
+      ...(await book3d(b)),
       subtitle: d.subtitle ?? '',
-      authors: d.authors,
       status: d.status,
       started: d.started?.toISOString() ?? null,
       finished: d.finished?.toISOString() ?? null,
@@ -25,8 +22,6 @@ const data = await Promise.all(
       topics: d.topics,
       summary: d.summary ?? '',
       draft: d.draft,
-      cover: img?.src ?? null,
-      hue: [...d.title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7),
     };
   }),
 );
@@ -37,11 +32,8 @@ const topicOrder = TOPIC_GROUPS.flatMap((g) => g.topics.map((t) => t.key)).filte
 const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOrder: STATUS_ORDER };
 ---
 
-<BaseLayout title="Bookshelf" description="Books I'm reading, have read, and want to read, with short reviews." wide>
-  <header class="page-header">
-    <h1>Bookshelf</h1>
-    <p class="lede">Books I'm reading, have read, and want to read, with short reviews.</p>
-  </header>
+<BaseLayout title="Bookshelf" description="Books I'm reading, have read, and want to read, with short reviews.">
+  <PageHead title="Bookshelf" note={`${books.length} books`} lede="Books I'm reading, have read, and want to read, with short reviews." />
 
   <div class="shelf-app" data-shelf-app>
     <div class="searchbar-wrap">
@@ -59,10 +51,11 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
         <button type="button" data-group="topic" aria-pressed="false">Topic</button>
         <button type="button" data-group="status" aria-pressed="false">Status</button>
         <button type="button" data-group="year" aria-pressed="false">Year</button>
+        <button type="button" class="pill-strong" aria-expanded="false" aria-controls="shelf-filters" data-toggle-filters>Filter and sort</button>
       </div>
     </div>
 
-    <div class="shelf-filters">
+    <div class="shelf-filters" id="shelf-filters" hidden>
       <label>Status
         <select data-filter="status">
           <option value="">Any</option>
@@ -114,10 +107,13 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
 </BaseLayout>
 
 <script>
-  type BookData = {
-    id: string; url: string; title: string; subtitle: string; authors: string[];
+  import { bookHtml, esc, type Book3D } from '../../lib/book3d';
+  import { moveBooks } from '../../scripts/shelf';
+
+  type BookData = Book3D & {
+    id: string; subtitle: string;
     status: string; started: string | null; finished: string | null; rating: number | null;
-    recommended: boolean; topics: string[]; summary: string; draft: boolean; cover: string | null; hue: number;
+    recommended: boolean; topics: string[]; summary: string; draft: boolean;
   };
   type Config = { topics: Record<string, string>; topicOrder: string[]; statusLabel: Record<string, string>; statusOrder: string[] };
 
@@ -139,22 +135,19 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
     try { saved = localStorage.getItem('bookshelf-view'); } catch {}
     const state = { view: saved === 'list' ? 'list' : 'shelf', group: 'all' };
 
-    const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
     const date = (iso: string | null, opts: Intl.DateTimeFormatOptions = { month: 'short', year: 'numeric' }) =>
       iso ? new Date(iso).toLocaleDateString('en-US', { ...opts, timeZone: 'UTC' }) : '';
-    const color = (r: number) => `hsl(${Math.round(r * 24)} 70% 42%)`;
 
     const stars = (r: number | null, withScore: boolean) =>
       r === null ? '' :
       `<span class="rating ${withScore ? 'rating-md' : 'rating-sm'}"><span class="stars" role="img" aria-label="${r} out of 5 stars">` +
       `<span class="stars-base" aria-hidden="true">★★★★★</span><span class="stars-fill" aria-hidden="true" style="width:${(r / 5) * 100}%">★★★★★</span></span>` +
-      (withScore ? `<span class="score" style="--score-color:${color(r)}">${r.toFixed(1)}</span>` : '') + `</span>`;
+      (withScore ? `<span class="score">${r.toFixed(1)}</span>` : '') + `</span>`;
 
-    const cover = (b: BookData, width: number) =>
+    const cover = (b: BookData) =>
       b.cover
-        ? `<img class="cover" src="${b.cover}" alt="Cover of ${esc(b.title)}" width="${width}" loading="lazy" />`
-        : `<span class="cover cover-generated" style="--cover-hue:${b.hue};width:${width}px;font-size:${Math.max(7, width / 7)}px" role="img" aria-label="${esc(b.title)} (no cover image)">` +
-          `<span class="cover-generated-title">${esc(b.title)}</span><span class="cover-generated-author">${esc(b.authors[0])}</span></span>`;
+        ? `<img class="cover" src="${b.cover}" alt="" loading="lazy" />`
+        : `<span class="cover b3-plain"><b>${esc(b.title)}</b><em>${esc(b.authors[0])}</em></span>`;
 
     const recommended = (b: BookData) => (b.recommended ? '<span class="recommended-badge">Recommended</span>' : '');
     const draft = (b: BookData) => (b.draft ? '<span class="draft-flag">Draft</span>' : '');
@@ -166,21 +159,20 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
     };
 
     function shelfItem(b: BookData) {
-      return `<li class="shelf-book"><a href="${b.url}" class="shelf-book-link" title="${esc(b.title)}">` +
-        `<span class="shelf-cover">${cover(b, 116)}${b.recommended ? '<span class="recommended-dot" title="Recommended">Recommended</span>' : ''}</span>` +
-        `<span class="shelf-meta"><span class="visually-hidden">${esc(b.title)}</span>${stars(b.rating, false)}</span></a></li>`;
+      return `<li class="shelf-slot"><div class="shelf-stand">${bookHtml(b, { width: matchMedia('(max-width: 640px)').matches ? 140 : 166 })}</div>` +
+        `<div class="shelf-label"><span>${esc(b.title)}</span>${draft(b)}<p>${esc(b.authors.join(', '))}</p><p>${config.statusLabel[b.status]}${b.recommended ? ', recommended' : ''}</p>${stars(b.rating, false)}</div></li>`;
     }
 
     function listItem(b: BookData) {
-      const topics = b.topics.map((t) => `<span class="tag">${esc(config.topics[t])}</span>`).join('');
-      return `<li class="book-row"><a class="book-row-cover" href="${b.url}" tabindex="-1" aria-hidden="true">${cover(b, 64)}</a>` +
+      const topics = b.topics.map((t) => esc(config.topics[t])).join(', ');
+      return `<li class="book-row"><a class="book-row-cover" href="${b.url}" tabindex="-1" aria-hidden="true">${cover(b)}</a>` +
         `<div class="book-row-body">` +
         `<span class="book-row-titleline"><a class="book-row-title" href="${b.url}">${esc(b.title)}</a>${recommended(b)}${draft(b)}</span>` +
         (b.subtitle ? `<span class="book-row-subtitle">${esc(b.subtitle)}</span>` : '') +
         `<span class="book-row-author">${esc(b.authors.join(', '))}</span>` +
-        `<span class="book-row-status"><span class="status-pill" data-status="${b.status}">${config.statusLabel[b.status]}</span>${dates(b) ? `<span>${dates(b)}</span>` : ''}</span>` +
+        `<span class="book-row-status"><span>${config.statusLabel[b.status]}</span>${dates(b) ? `<span>${dates(b)}</span>` : ''}</span>` +
         (b.summary ? `<p class="book-row-summary">${esc(b.summary)}</p>` : '') +
-        `<span class="tags">${topics}</span></div>` +
+        `<span class="book-row-topics">${topics}</span></div>` +
         `<div class="book-row-rating">${stars(b.rating, true)}</div></li>`;
     }
 
@@ -233,16 +225,25 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
         return;
       }
       const item = state.view === 'shelf' ? shelfItem : listItem;
-      const cls = state.view === 'shelf' ? 'shelf-row' : 'book-rows';
+      const cls = state.view === 'shelf' ? 'shelf-3d' : 'book-rows';
       results.innerHTML = groups(list)
         .filter((g) => g.books.length)
         .map((g) =>
           `<section class="shelf-group">` +
-          (state.group === 'all' ? '' : `<h2 class="shelf-label">${esc(g.label)} <span class="count">${g.books.length}</span></h2>`) +
+          (state.group === 'all' ? '' : `<h2>${esc(g.label)} <span class="count">${g.books.length}</span></h2>`) +
           `<ul class="${cls}">${g.books.map(item).join('')}</ul></section>`,
         )
         .join('');
+      if (state.view === 'shelf') results.querySelectorAll<HTMLElement>('.shelf-3d').forEach(moveBooks);
     }
+
+    const toggle = app.querySelector<HTMLButtonElement>('[data-toggle-filters]')!;
+    const panel = app.querySelector<HTMLElement>('.shelf-filters')!;
+    const showFilters = (open: boolean) => {
+      panel.hidden = !open;
+      toggle.setAttribute('aria-expanded', String(open));
+    };
+    toggle.addEventListener('click', () => showFilters(Boolean(panel.hidden)));
 
     app.querySelectorAll<HTMLButtonElement>('[data-view]').forEach((b) =>
       b.addEventListener('click', () => {
@@ -262,6 +263,7 @@ const config = { topics: TOPICS, topicOrder, statusLabel: STATUS_LABEL, statusOr
       if (el instanceof HTMLInputElement) el.checked = v === 'true';
       else if ([...el.options].some((o) => o.value === v)) el.value = v;
     });
+    if (filterEls.some((el) => (el instanceof HTMLInputElement ? el.checked : el.value))) showFilters(true);
     [...filterEls, sortSel].forEach((el) => el.addEventListener('change', render));
     search.addEventListener('input', render);
     render();

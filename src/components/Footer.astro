@@ -1,0 +1,22 @@
+---
+import LineIcon from './LineIcon.astro';
+import { LABEL_ICONS } from '../lib/icons';
+import { SITE, SOCIAL } from '../data/site';
+
+const links = [...SOCIAL, { label: 'RSS', url: '/rss.xml' }].filter((l) => l.url || import.meta.env.DEV);
+---
+
+<footer class="footer" data-pagefind-ignore>
+  <span>{SITE.author}, {SITE.location}</span>
+  <ul class="footer-links">
+    {links.map((l) => (
+      <li>
+        {l.url ? (
+          <a href={l.url} aria-label={l.label} title={l.label}><LineIcon name={LABEL_ICONS[l.label]} /></a>
+        ) : (
+          <span class="is-missing" title={`${l.label}: link needed`}><LineIcon name={LABEL_ICONS[l.label]} /></span>
+        )}
+      </li>
+    ))}
+  </ul>
+</footer>

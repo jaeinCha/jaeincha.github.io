@@ -1,25 +1,18 @@
 ---
-/** A book cover image, or a generated cover when there's no image. */
-import { Image } from 'astro:assets';
-import type { Book } from '../lib/books';
+/** A book's cover with the film look, or a plain printed one when there's no image. */
+import { filmCover, type Book } from '../lib/books';
 
 interface Props {
   book: Book;
-  width: number;
-  class?: string;
-  loading?: 'lazy' | 'eager';
 }
 
-const { book, width, class: cls, loading = 'lazy' } = Astro.props;
-const { cover, title, authors } = book.data;
-const hue = [...title].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const { book } = Astro.props;
+const film = filmCover(book);
+const { title, authors } = book.data;
 ---
 
-{cover ? (
-  <Image class:list={['cover', cls]} src={cover} alt={`Cover of ${title}`} width={width} loading={loading} />
+{film ? (
+  <img class="cover" src={film.url} alt={`Cover of ${title}`} width="400" />
 ) : (
-  <span class:list={['cover', 'cover-generated', cls]} style={`--cover-hue: ${hue}; width: ${width}px; font-size: ${Math.max(7, width / 7)}px`} role="img" aria-label={`${title} (no cover image)`}>
-    <span class="cover-generated-title">{title}</span>
-    <span class="cover-generated-author">{authors[0]}</span>
-  </span>
+  <span class="cover b3-plain" role="img" aria-label={`${title} (no cover image)`}><b>{title}</b><em>{authors[0]}</em></span>
 )}

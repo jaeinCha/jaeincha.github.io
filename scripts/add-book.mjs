@@ -63,6 +63,7 @@ async function lookUp() {
     authors,
     publisher: edition.publishers?.[0],
     year,
+    pages: edition.number_of_pages,
     link: `${OL}/isbn/${isbn}`,
   };
 }
@@ -110,6 +111,7 @@ const lines = [
   `authors: [${(info.authors?.length ? info.authors : ['TODO: author']).map(yamlString).join(', ')}]`,
   info.publisher ? `publisher: ${yamlString(info.publisher)}` : '# publisher: ""',
   info.year ? `year: ${info.year}` : '# year: 2020',
+  info.pages ? `pages: ${info.pages}` : '# pages: 300              # sets how thick the 3D book is',
   `isbn: "${isbn}"`,
   info.link ? `link: ${info.link}` : '# link: https://...',
   hasCover ? `cover: ./covers/${slug}.jpg` : `# cover: ./covers/${slug}.jpg   # add an image file here`,

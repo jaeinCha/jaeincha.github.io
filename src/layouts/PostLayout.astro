@@ -5,14 +5,14 @@ import 'katex/dist/katex.min.css';
 import BaseLayout from './BaseLayout.astro';
 import Comments from '../components/Comments.astro';
 import Mermaid from '../components/Mermaid.astro';
-import Tags from '../components/Tags.astro';
+import SimLook from '../components/SimLook.astro';
 import Toc from '../components/Toc.astro';
 import References from '../components/References.astro';
-import { SERIES } from '../lib/taxonomy';
+import { SERIES, TOPICS, TYPES } from '../lib/taxonomy';
 import { bookUrl } from '../lib/books';
 import { githubUrl } from '../lib/links';
 import { resolveReferences, shortCitation } from '../lib/references';
-import { getPosts, seriesPosts, postUrl, formatDate, type Post } from '../lib/posts';
+import { getPosts, seriesPosts, postUrl, formatDate, stamp, type Post } from '../lib/posts';
 
 interface Props {
   post: Post;
@@ -20,11 +20,14 @@ interface Props {
 }
 
 const { post, headings } = Astro.props;
-const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date, livelab, period, role, report, links } = post.data;
+const { title, summary, type, topics, series, seriesPart, github, demo, paper, updated, draft, date, livelab, period, role, report, links, simulation } = post.data;
 const citations = await resolveReferences(post);
 const bookEntry = post.data.book ? await getEntry(post.data.book) : undefined;
 // Don't link to a draft book from the published site.
 const book = bookEntry && (import.meta.env.DEV || !bookEntry.data.draft) ? bookEntry : undefined;
+
+// Projects belong to the Portfolio page, everything else to Posts.
+const home = type === 'project' ? { label: 'Portfolio', href: '/portfolio/' } : { label: 'Posts', href: '/posts/' };
 
 let parts: Post[] = [];
 let prev: Post | undefined;
@@ -37,23 +40,24 @@ if (series) {
 }
 ---
 
-<BaseLayout title={title} description={summary}>
-  <div class="post-layout">
+<BaseLayout title={title} description={summary} section={home.label}>
+  {simulation && <SimLook />}
+  <div class:list={['post-layout', { 'sim-post': simulation }]}>
     <article class="post" data-pagefind-body>
       <header class="post-header">
-        {series && (
-          <p class="series-banner" data-pagefind-ignore>
-            Part {seriesPart} in <a href={`/series/${series}/`}>{SERIES[series].title}</a>
-          </p>
-        )}
+        <p class="crumb" data-pagefind-ignore>
+          <a href={home.href}>{home.label}</a>
+          {series && <> / Part {seriesPart} in <a href={`/series/${series}/`}>{SERIES[series].title}</a></>}
+        </p>
         <h1>{title}</h1>
         {draft && <p class="draft-note">Draft. Visible only in local preview.</p>}
         <div class="post-meta" data-pagefind-ignore>
-          {period ? <span>{period}</span> : <time datetime={date.toISOString()}>{formatDate(date)}</time>}
-          {role && <span>{role}</span>}
+          <time class="stamp" datetime={date.toISOString()}>{stamp(date)}</time>
+          <a class="post-type" href={`/posts/type/${type}/`}>{TYPES[type]}</a>
+          {(role || period) && <span>{[role, period].filter(Boolean).join(', ')}</span>}
+          {type !== 'journal' && <span>{topics.map((t, i) => <>{i > 0 && ', '}<a href={`/posts/topic/${t}/`}>{TOPICS[t]}</a></>)}</span>}
           {updated && <span>Updated {formatDate(updated)}</span>}
         </div>
-        <div data-pagefind-ignore><Tags type={type} topics={topics} /></div>
         {citations.length > 0 && (
           <p class="post-sources" data-pagefind-ignore>
             Sources:{' '}

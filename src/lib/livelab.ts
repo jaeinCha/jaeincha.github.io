@@ -16,6 +16,8 @@ export interface LiveLabDemo {
   area: string;
   status: 'live' | 'planned';
   summary: string;
+  /** A key in public/images/dither/, for live demos. */
+  picture?: string;
 }
 
 const fail = (msg: string): never => {

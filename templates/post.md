@@ -28,9 +28,14 @@ topics: [math]            # one or more; leave this line out for journal posts
 #     year: 2024
 #     url: https://...
 
+# Drawn picture for cards, from public/images/dither/ (the name before the size).
+# picture: mcl
+
 # Projects only.
 # status: in-progress     # in-progress | complete
 # thumbnail: ./images/thumb.png
+# featured: true          # the large card on the Portfolio page; one project at a time
+# simulation: true        # adds the "Dithered view" switch, for posts with a MuJoCo demo
 
 # draft: true
 ---

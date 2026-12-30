@@ -1,4 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
+import type { Book3D } from './book3d';
+import { FILM_IMAGES, coverTone } from './film';
 
 export type Book = CollectionEntry<'books'>;
 
@@ -20,5 +22,29 @@ export function getBooks(): Promise<Book[]> {
 
 export const bookUrl = (book: Book | string) => `/bookshelf/${typeof book === 'string' ? book : book.id}/`;
 
-/** Red at 0, yellow at 2.5, green at 5. */
-export const ratingColor = (r: number) => `hsl(${Math.round(r * 24)} 70% 42%)`;
+/** Address of a book's cover with the film look, or null without a cover. */
+export function filmCover(book: Book) {
+  const src = book.data.cover?.src;
+  if (!src) return null;
+  // Astro keeps the file's name in the address, in dev and in builds.
+  const name = `cover-${decodeURIComponent(src.split('/').pop()!.split(/[.?]/)[0])}`;
+  if (!FILM_IMAGES[name]) throw new Error(`Book "${book.id}": put its cover in src/content/books/covers/, without extra dots in the file name.`);
+  return { name, url: `/film/${name}.jpg` };
+}
+
+/** What the 3D book needs to know about a book. */
+export async function book3d(book: Book): Promise<Book3D> {
+  const film = filmCover(book);
+  const tone = film && (await coverTone(film.name));
+  return {
+    url: bookUrl(book),
+    title: book.data.title,
+    authors: book.data.authors,
+    cover: film?.url ?? null,
+    color: tone?.color ?? '#EDEAE0',
+    ink: !tone || tone.light > 135 ? '#111' : '#F5F5F2',
+    pages: book.data.pages,
+    aspect: tone?.aspect ?? 0.67,
+    grain: tone && tone.light < 40 ? 0.4 : 0.8,
+  };
+}

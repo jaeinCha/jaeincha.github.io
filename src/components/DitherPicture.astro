@@ -1,0 +1,29 @@
+---
+/**
+ * A dithered picture in both inks; CSS shows the one that matches the Blue
+ * switch. The hidden one is lazy, so it only downloads when it's needed.
+ * Posts without a picture show their thumbnail, or a default scene.
+ */
+import { Image } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import { picture, type PictureSize } from '../lib/pictures';
+
+interface Props {
+  name?: string;
+  size: PictureSize;
+  thumbnail?: ImageMetadata;
+  alt?: string;
+}
+
+const { name, size, thumbnail, alt = '' } = Astro.props;
+const p = (name && picture(name, size)) || (thumbnail ? undefined : picture('rover', size));
+---
+
+{p ? (
+  <>
+    <img class="dither ink-bw" src={p.bw} width={p.width} height={p.height} alt={alt} loading="lazy" />
+    <img class="dither ink-blue" src={p.blue} width={p.width} height={p.height} alt={alt} loading="lazy" />
+  </>
+) : (
+  thumbnail && <Image class="thumb-photo" src={thumbnail} width={640} alt={alt} />
+)}

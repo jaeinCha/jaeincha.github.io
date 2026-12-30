@@ -1,0 +1,18 @@
+---
+/** Switches 3D simulations between the film look and dots. The choice is saved. */
+---
+
+<button type="button" class="switch sim-look" data-sim-look aria-pressed="false"><span class="switch-box"></span>Dithered view</button>
+
+<script>
+  const root = document.documentElement;
+  const button = document.querySelector<HTMLButtonElement>('[data-sim-look]')!;
+  const sync = () => button.setAttribute('aria-pressed', String(root.dataset.simLook === 'dither'));
+  button.addEventListener('click', () => {
+    if (root.dataset.simLook === 'dither') delete root.dataset.simLook;
+    else root.dataset.simLook = 'dither';
+    try { localStorage.setItem('sim-look', root.dataset.simLook ?? 'film'); } catch {}
+    sync();
+  });
+  sync();
+</script>

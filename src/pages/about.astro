@@ -1,8 +1,10 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
 import Icon from '../components/Icon.astro';
+import LineIcon from '../components/LineIcon.astro';
 import { AFFILIATIONS } from '../lib/affiliations';
-import { FILES, SITE } from '../data/site';
+import { FILES, SITE, SOCIAL } from '../data/site';
 import { publicFileExists } from '../lib/site-files';
 
 const dev = import.meta.env.DEV;
@@ -10,30 +12,30 @@ const docs = [
   { label: 'Resume', href: '/resume/#resume', exists: publicFileExists(FILES.resume) },
   { label: 'CV', href: '/resume/#cv', exists: publicFileExists(FILES.cv) },
 ].filter((d) => d.exists || dev);
+const contact = SOCIAL.filter((l) => ['LinkedIn', 'Email'].includes(l.label) && (l.url || dev));
 ---
 
 <BaseLayout title="About" description={`Resume, CV, and affiliations of ${SITE.author}.`}>
-  <header class="page-header">
-    <h1>About</h1>
-    <p class="lede">Resume, CV, and the labs, teams, and schools I've been part of.</p>
-  </header>
-
-  {docs.length > 0 && (
-    <section class="home-section" aria-labelledby="docs-heading">
-      <h2 id="docs-heading" class="section-title">Resume & CV</h2>
-      <p class="intro-docs">
+  <PageHead title="About" note={SITE.location} lede="Resume, CV, and the labs, teams, and schools I've been part of." />
+  <div class="about">
+    <div class="about-side">
+      {publicFileExists(FILES.photo) && <img class="photo" src="/film/profile.jpg" alt={`Photo of ${SITE.author}`} width="744" height="744" />}
+      <ul class="contact">
         {docs.map((d) => (
-          <a class:list={['button', { 'is-missing': !d.exists }]} href={d.href} title={d.exists ? undefined : 'Add the PDF to publish this'}>
-            {d.label}
-          </a>
+          <li><a class:list={{ 'is-missing': !d.exists }} href={d.href} title={d.exists ? undefined : 'Add the PDF to publish this'}>{d.label}</a><LineIcon name="doc" /></li>
         ))}
-      </p>
-    </section>
-  )}
-
+        {contact.map((l) => (
+          <li>
+            {l.url ? <a href={l.url}>{l.label === 'Email' ? l.url.replace('mailto:', '') : l.label}</a> : <span class="is-missing">{l.label}: link needed</span>}
+            <LineIcon name={l.label === 'Email' ? 'mail' : 'li'} />
+          </li>
+        ))}
+      </ul>
+    </div>
+    <div>
   {AFFILIATIONS.filter((g) => g.entries.length).map((group) => (
-    <section class="home-section" aria-labelledby={`aff-${group.heading}`}>
-      <h2 id={`aff-${group.heading}`} class="section-title">{group.heading}</h2>
+    <section class="about-group" aria-labelledby={`aff-${group.heading}`}>
+      <h2 id={`aff-${group.heading}`}>{group.heading}</h2>
       <ul class="affiliations">
         {group.entries.map((a) => (
           <li class="affiliation">
@@ -57,4 +59,6 @@ const docs = [
       </ul>
     </section>
   ))}
+    </div>
+  </div>
 </BaseLayout>

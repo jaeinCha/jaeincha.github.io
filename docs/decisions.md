@@ -46,7 +46,32 @@ rejected, and why. Keep this updated when decisions change.
   book (featured or not). Types and series are left out because the sidebar
   already covers them.
 
-## Layout and look
+## Visual redesign
+
+Decided December 2026. This replaces the look described in the next section.
+
+- **Film camera, retro, 1-bit dithering** (Obra Dinn style). Main references:
+  teenage.engineering, rapponworks.com, minervahumanoids.com, and Anthropic's
+  Opus 5.6 and Sonnet 5.6 page.
+- **Black and white by default, with a Blue switch.** This replaces the light/dark
+  toggle. The background is black in both.
+- **Drawn pictures are dithered; real photos and book covers get film color and
+  grain only**, so they stay readable. MuJoCo views use the film look, with a
+  "Dithered view" switch at the top left of the page.
+- **Logo**: hollow nut with a spike and dithered shading, beside two circuit lines.
+- **Intro**: 5 seconds, once per visit, can be skipped, and off with reduced motion.
+- **Home**: hero (moving the mouse switches robots, clicking opens Portfolio),
+  About, skill map, recent posts, bookshelf. No Timeline, Series, or Portfolio
+  sections.
+- **3D books**: thickness follows the page count (`pages`), with a minimum of 28 px.
+  The home page shelf runs from the most recently started book (left) to the oldest.
+- **Large warehouse card** on the desktop Portfolio page; equal cards on phones.
+  To be reconsidered.
+- **Footer**: name and icons only. Google Scholar and ORCID appear only there.
+- **Search** stays within Posts and Bookshelf. **Index** has no link for now.
+  Both are on the to-do list.
+
+## Layout and look (first version)
 
 - **Reference: taniarascia.com** (MIT). Adopted: left sidebar, home sections,
   quick-filter buttons above search, post TOC, theme toggle, project entries

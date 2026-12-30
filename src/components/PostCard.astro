@@ -1,0 +1,23 @@
+---
+/** A post as a small print: a dithered picture with a date stamp, title, and summary. */
+import DitherPicture from './DitherPicture.astro';
+import { postUrl, stamp, type Post } from '../lib/posts';
+
+interface Props {
+  post: Post;
+}
+
+const { post } = Astro.props;
+const { title, summary, date, picture, thumbnail, draft } = post.data;
+---
+
+<li class="post-card">
+  <div class="card-picture">
+    <DitherPicture name={picture} size="card" thumbnail={thumbnail} />
+    <time class="stamp" datetime={date.toISOString()}>{stamp(date)}</time>
+  </div>
+  <div class="post-card-body">
+    <h3><a href={postUrl(post)}>{title}</a>{draft && <span class="draft-flag">Draft</span>}</h3>
+    <p>{summary}</p>
+  </div>
+</li>

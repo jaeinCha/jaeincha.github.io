@@ -148,7 +148,7 @@ const policies = Object.entries(policyUrls)
     const cache = new Map<string, MlpPolicy>();
     let policy: MlpPolicy | null = null;
 
-    // ----- Colors (canvas can't read light-dark(), so resolve them) -----
+    // ----- Colors (canvas can't read CSS variables, so resolve them) -----
     const probe = document.createElement('span');
     probe.hidden = true;
     root.append(probe);
@@ -400,7 +400,6 @@ const policies = Object.entries(policyUrls)
 
     new ResizeObserver(resize).observe(root.querySelector('.cp-stage')!);
     window.addEventListener('themechange', () => requestAnimationFrame(draw));
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
     noteEl.textContent = infos.find((i) => i.key === select.value)?.note ?? '';
     resize();
     if (root.dataset.autoload) start();

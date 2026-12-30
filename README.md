@@ -9,12 +9,12 @@ bookshelf. Built with [Astro](https://astro.build) and deployed to GitHub Pages.
 |---|---|
 | **Types and topics** (menus and filter buttons) | [`src/data/taxonomy.yaml`](src/data/taxonomy.yaml) |
 | **Series** | [`src/data/series.yaml`](src/data/series.yaml) |
-| Bio, timeline, social links, file locations | [`src/data/site.ts`](src/data/site.ts) |
+| Bio, social links, file locations | [`src/data/site.ts`](src/data/site.ts) |
 | **Labs, teams, schools** (About page) | [`src/data/affiliations.yaml`](src/data/affiliations.yaml) |
 | **Skill map** (home page) | [`src/data/skills.yaml`](src/data/skills.yaml) |
 | **LiveLab algorithms list** | [`src/data/livelab.yaml`](src/data/livelab.yaml) |
 | Your to-do list for the site | [`TODO.md`](TODO.md) |
-| Profile photo, site icon | `public/images/` |
+| Profile photo, drawn pictures | `public/images/`, `public/images/dither/` |
 | Resume and CV PDFs | `public/docs/` |
 | Posts | `src/content/posts/` |
 | Books | `src/content/books/` (covers in `src/content/books/covers/`) |
@@ -229,22 +229,21 @@ you set them up:
    `data-repo-id` and `data-category-id`.
 5. Paste them into `GISCUS` in `src/data/site.ts`, then commit and push.
 
-Comments appear at the bottom of posts and book reviews, and follow the site's
-light/dark theme.
+Comments appear at the bottom of posts and book reviews.
 
 ## Adding a topic, type, or series
 
 - **Featured topic:** add a line under a heading in `src/data/taxonomy.yaml`,
   such as `slam: SLAM` under `Core robotics`. Keys are lowercase words joined by
-  hyphens. Featured topics appear in the sidebar menu and the filter buttons
+  hyphens. Featured topics appear in the filter buttons
   once a post uses them.
 - **Other topic:** add it under `more-topics:` at the bottom of
   `taxonomy.yaml`. It works like any topic on posts and books and is listed in
-  the Index, but stays out of the sidebar and filter buttons. Move a line
+  the Index, but stays out of the filter buttons. Move a line
   between the two sections to feature it or not.
 - **Topic group:** add a new heading in `taxonomy.yaml` with topics under it.
-- **Series:** add an entry to `src/data/series.yaml`. It appears in the Series
-  menu right away.
+- **Series:** add an entry to `src/data/series.yaml`. It appears on the
+  Series page right away.
 
 ## Adding a book
 
@@ -257,7 +256,7 @@ light/dark theme.
    ```
    This looks the book up on Open Library, saves the cover to
    `src/content/books/covers/`, and creates `src/content/books/<title>.md` with
-   the title, authors, publisher, and year filled in. To choose the file name
+   the title, authors, publisher, year, and page count filled in. To choose the file name
    yourself:
    ```sh
    npm run add-book 9780262201629 -- --name probabilistic-robotics
@@ -265,7 +264,9 @@ light/dark theme.
 3. Open the new file and fill in:
    - `topics`, replacing `TODO` (required)
    - `status`: `reading`, `finished`, `want-to-read`, or `paused`
-   - `started` and `finished` dates
+   - `started` and `finished` dates. The home page shelf puts the most recently
+     started book on the left.
+   - `pages`, if it's missing: it sets how thick the 3D book is
    - `rating`: 0 to 5 in steps of 0.5
    - `recommended: true` for books you recommend
    - `summary`: a line or two for the list view
@@ -291,19 +292,18 @@ Commit the image. To redo it, delete the `cover:` line and run it again.
 The post then links to the book, and the book's page lists the post under
 "Related writing".
 
-## Photo, icon, resume, and CV
+## Photo, resume, and CV
 
 Drop the files in with these exact names, then commit and push:
 
 | File | Used for |
 |---|---|
-| `public/images/profile.jpg` | Photo on the home page. Square, at least 400×400. |
-| `public/images/icon.png` | Small image next to your name in the sidebar, and the browser tab icon. Square PNG, at least 128×128. |
+| `public/images/profile.jpg` | Photo on the About page. The site adds the film look; keep the original file here. Square, at least 400×400. |
 | `public/docs/resume.pdf` | Resume, shown and downloadable on the Resume & CV page. |
 | `public/docs/cv.pdf` | CV, shown below the resume on the same page. |
 
-Until a file exists, the site shows your initials in place of the images and
-leaves out the resume or CV links. To use other file names, change the paths in
+Until a file exists, the site leaves out the photo and the resume or CV links.
+The browser tab icon is `public/favicon.svg`. To use other file names, change the paths in
 `FILES` in `src/data/site.ts`.
 
 ## About page
@@ -313,6 +313,18 @@ and project teams under **Research**, schools and departments under
 **Education**. Each entry has a name, organization, role, years, link, and a
 short note. Headings become page sections, so you can rename them or add more,
 such as **Work**.
+
+## Pictures
+
+Drawn pictures are 1-bit dithered PNGs in `public/images/dither/`, named
+`<name>-<size>-<ink>.png`: `card` is 372×248, `wide` is 568×320, and `hero` is
+1160×560, each in `bw` and `blue`. A post uses one with `picture: <name>`. They're
+shown pixel for pixel, so export them at exactly these sizes.
+
+Book covers and the profile photo get film color and grain when the site builds.
+Add the plain image; `src/lib/film.ts` does the rest.
+
+The opening animation plays once per visit. Open `/?intro` to see it again.
 
 ## Index page
 
@@ -324,8 +336,9 @@ posts and books. It updates on its own as you add posts and topics.
 
 `/portfolio/` lists every post with `type: project` (`/projects/` redirects there).
 Projects show as cards by default, with a button to switch to a list. The site
-remembers each visitor's choice. Add `thumbnail: ./images/thumb.png` to a
-project post to replace the generated card image.
+remembers each visitor's choice. Set `picture:` to use
+a drawn picture (see Pictures below), or `thumbnail: ./images/thumb.png` for an
+ordinary image. `featured: true` gives a project the large card on desktop.
 
 Optional fields for a project post:
 
@@ -378,7 +391,8 @@ publishes it to https://jaeincha.github.io. In the repository's
 
 ## Design
 
-The layout and interface are inspired by
+The look is based on film cameras, retro devices, and 1-bit dithering. The first
+version's layout and interface were inspired by
 [Tania Rascia's website](https://www.taniarascia.com)
 ([source](https://github.com/taniarascia/taniarascia.com), MIT License).
 See [CREDITS.md](CREDITS.md) for details and other credits.

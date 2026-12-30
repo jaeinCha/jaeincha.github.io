@@ -4,11 +4,9 @@
  * software is in src/manipulator/. MuJoCo (about 11 MB) and three.js only
  * download when the visitor starts the simulation.
  */
-import { Image } from 'astro:assets';
-import poster from '../../content/posts/projects/warehouse-overview.jpg';
 ---
 
-<figure class="livelab-embed" data-pagefind-ignore>
+<figure class="livelab-embed" id="demo" data-pagefind-ignore>
   <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: the full simulation</span></figcaption>
   <div class="lab pf-demo" data-warehouse-demo>
     <div class="lab-toolbar">
@@ -25,7 +23,13 @@ import poster from '../../content/posts/projects/warehouse-overview.jpg';
     </div>
     <div class="wh-stage">
       <canvas role="img" aria-label="3D view of a mobile robot moving boxes from a pallet to a conveyor" hidden></canvas>
-      <Image src={poster} alt="" widths={[640, 1200]} sizes="(max-width: 800px) 100vw, 800px" loading="eager" data-poster />
+      <div data-poster>
+        <img class="wh-film" src="/film/sim-overview.jpg" alt="" loading="lazy" />
+        <span class="wh-dots">
+          <img class="dither ink-bw" src="/images/dither/sim-overview-bw.png" alt="" loading="lazy" />
+          <img class="dither ink-blue" src="/images/dither/sim-overview-blue.png" alt="" loading="lazy" />
+        </span>
+      </div>
     </div>
     <p class="lab-status" aria-live="polite" data-status>Press Start simulation to load MuJoCo (about 11 MB, downloaded once).</p>
     <div class="wh-switches" role="group" aria-label="Turn parts of the robot's software on or off">
@@ -88,6 +92,8 @@ import poster from '../../content/posts/projects/warehouse-overview.jpg';
       if (!sim || !view || !stage.clientWidth) return;
       view.showPlans = plans.checked;
       view.follow = cameraMode.value === 'follow';
+      view.look = document.documentElement.dataset.simLook === 'dither' ? 'dither' : 'film';
+      view.blue = document.documentElement.dataset.ink === 'blue';
       view.render(sim, stage.clientWidth, stage.clientHeight);
       track += 0.05 * (sim.trackingError() - track);
       if (now - shownAt < 200) return; // slow enough to read

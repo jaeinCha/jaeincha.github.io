@@ -1,45 +1,43 @@
 ---
-/** Projects as cards with a thumbnail, as on the first version of the site. */
-import { Image } from 'astro:assets';
-import { postUrl, type Post } from '../lib/posts';
+/**
+ * Projects as cards. The one with `featured: true` in its front matter gets a
+ * large card on wide screens. On phones every card is the same.
+ */
+import DitherPicture from './DitherPicture.astro';
+import { postUrl, stamp, type Post } from '../lib/posts';
 import { githubUrl } from '../lib/links';
+import { picture } from '../lib/pictures';
 import { TOPICS, SERIES } from '../lib/taxonomy';
 
 interface Props {
   projects: Post[];
 }
 
-const { projects } = Astro.props;
-const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' } as const;
-const hue = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 360, 7);
+const featured = Astro.props.projects.find((p) => p.data.featured && p.data.picture && picture(p.data.picture, 'hero'));
+const projects = featured ? [featured, ...Astro.props.projects.filter((p) => p !== featured)] : Astro.props.projects;
 ---
 
 <ul class="project-grid">
   {projects.map((p) => (
-    <li class="project-card">
-      <a class="project-thumb-link" href={postUrl(p)} tabindex="-1" aria-hidden="true">
-        {p.data.thumbnail ? (
-          <Image class="project-thumb" src={p.data.thumbnail} alt="" width={640} />
-        ) : (
-          <span class="project-thumb project-thumb-empty" style={`--thumb-hue: ${hue(p.data.title)}`}></span>
-        )}
+    <li class:list={['project-card', { 'is-featured': p === featured }]}>
+      <a class="card-picture" href={postUrl(p)} tabindex="-1" aria-hidden="true">
+        <DitherPicture name={p.data.picture} size="wide" thumbnail={p.data.thumbnail} />
+        {p === featured && <span class="featured-picture"><DitherPicture name={p.data.picture} size="hero" /></span>}
+        <span class="stamp">{stamp(p.data.date)}</span>
       </a>
       <div class="project-card-body">
-        <p class="project-card-top">
-          <span>{p.data.period ?? p.data.date.getUTCFullYear()}</span>
-          {p.data.status && <span class="status">{statusLabel[p.data.status]}</span>}
-        </p>
-        <h3 class="project-card-title"><a href={postUrl(p)}>{p.data.title}</a></h3>
-        {p.data.role && <p class="project-card-series">{p.data.role}</p>}
-        <p class="project-card-summary">{p.data.summary}</p>
-        {p.data.series && (
-          <p class="project-card-series">Part {p.data.seriesPart} of <a href={`/series/${p.data.series}/`}>{SERIES[p.data.series].title}</a></p>
-        )}
-        <ul class="tags">
-          {p.data.topics.map((t) => <li><a class="tag" href={`/posts/topic/${t}/`}>{TOPICS[t]}</a></li>)}
-        </ul>
+        <div>
+          <h2><a href={postUrl(p)}>{p.data.title}</a></h2>
+          <p class="project-role">{[p.data.role, p.data.period].filter(Boolean).join(', ')}{p.data.status === 'in-progress' && ' (in progress)'}</p>
+        </div>
+        <div>
+          <p>{p.data.summary}</p>
+          {p.data.series && <p class="project-topics">Part {p.data.seriesPart} of <a href={`/series/${p.data.series}/`}>{SERIES[p.data.series].title}</a></p>}
+          <p class="project-topics">{p.data.topics.map((t) => TOPICS[t]).join(', ')}</p>
+        </div>
         <p class="project-links">
           <a href={postUrl(p)}>Article</a>
+          {p.data.simulation && <a href={`${postUrl(p)}#demo`}>Run the demo</a>}
           {p.data.report && <a href={p.data.report.file}>{p.data.report.label}</a>}
           {p.data.links.map((l) => <a href={l.url}>{l.label}</a>)}
           {p.data.demo && <a href={p.data.demo}>Demo</a>}

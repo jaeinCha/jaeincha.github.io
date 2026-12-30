@@ -5,6 +5,7 @@ import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BELT, MARKERS, ROOM } from './model.ts';
 import type { Warehouse } from './warehouse.ts';
+import { LookPass, type Look } from './look';
 
 const BOX = 6, CAPSULE = 3, CYLINDER = 5; // MuJoCo geom types
 const ORANGE = 0xff7a3d;
@@ -85,6 +86,10 @@ export class WarehouseView {
   readonly controls: OrbitControls;
   showPlans = true;
   follow = false;
+  look: Look = 'film';
+  /** Blue ink for the dithered look. */
+  blue = false;
+  private lookPass = new LookPass();
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
   private meshes: { mesh: THREE.Mesh; id: number }[] = [];
@@ -269,10 +274,12 @@ export class WarehouseView {
     }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
+    this.lookPass.render(this.renderer, this.look, this.blue);
   }
 
   dispose() {
     this.controls.dispose();
+    this.lookPass.dispose();
     this.renderer.dispose();
   }
 }

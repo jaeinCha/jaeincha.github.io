@@ -23,13 +23,10 @@ the start, and update it when work is finished or added. Check items off as they
 
 ## Home page and profile
 
-- [ ] **Photo and icon.** Thinking of adding my photo and an icon, for both the
-      browser tab icon and the sidebar. Current setup:
-      `public/images/icon.png` is used for both the tab and the sidebar, and
-      `public/images/profile.jpg` is the photo on the home page. Until they're
-      added, my initials show instead.
-- [ ] **Timeline.** Debating whether to keep the Timeline section on the home
-      page. The years are filled in from my CV.
+- [x] **Photo and icon.** The photo is on the About page, and the logo is the menu
+      and browser tab icon.
+- [ ] **Timeline.** The redesign has no Timeline section on the home page. Confirm
+      that's right (the old one is in git history, in `src/data/site.ts`).
 - [ ] **Heading.** The home page heading is "Jaein Cha" for now, until I come
       up with a better idea.
 - [ ] Rewrite the draft bio in `src/data/site.ts`.
@@ -139,8 +136,41 @@ classes, paper reading, research projects, and books.
 
 ## Next phases
 
-- [ ] **Phase 3: visual design pass** (typography, spacing, colors, page
-      layouts, mobile navigation). Keep: blue accent, IBM Plex Sans headings.
+- [ ] **Phase 3: visual redesign** (film camera, retro, 1-bit dithering like
+      Obra Dinn). Replaces the earlier plan to keep IBM Plex Sans headings.
+      Design: https://www.figma.com/design/fiUhvWZqZG9W0Ago2GVpEz
+      Blender scenes and scripts: `../redesign-source/` (outside this repo).
+  - [x] First Figma draft: home (desktop and mobile), black-and-white and blue
+        versions, intro storyboard, hero scenes, logo.
+  - [x] Decided: spike logo, black and white by default with a blue toggle, hero
+        opens Portfolio.
+  - [x] First design of the inner pages: Portfolio, Posts, a post, LiveLab, a demo,
+        Bookshelf, a book, About. Previews: `../redesign-source/previews/`.
+  - [ ] Review the inner pages.
+  - [x] Decided: hollow landing page logo with inner shading; film look (no dots)
+        for real photos and book covers; film look by default for MuJoCo demos,
+        with a "Dithered view" switch at the top left of the page.
+  - [x] Decided: keep the current dot style, and the film grain at its current strength.
+  - [x] Decided: line icons with dithered shading.
+  - [ ] Index page is on hold: nothing in the new design links to `/keywords/` yet.
+        Decide later where it belongs.
+  - [ ] Reconsider the large warehouse card on the desktop Portfolio page later.
+        Keeping it for now.
+  - [ ] Review the moving books (`../redesign-source/bookshelf.html`) and the
+        simulation page (`../redesign-source/simulation.html`).
+  - [ ] Once the Figma education plan is approved, apply the changes listed in
+        `../redesign-source/figma-changes.md`. Until then, `previews/` is current.
+  - [ ] Tidy the Figma file: run `../redesign-source/figma-tidy.js` once the Figma
+        plan allows more tool calls.
+  - [x] Intro animation prototype: `../redesign-source/prototype.html`.
+  - [x] Intro slowed to 5 s with a constant scene change, once per visit.
+  - [ ] Reconsider a site-wide search later. For now, search stays on the Posts
+        and Bookshelf pages.
+  - [x] Build the interactive skill map.
+  - [x] Build the design in Astro.
+  - [x] Skill map dots, book thickness from page count, and home page books ordered by
+        start date (newest on the left).
+  - [x] Review the built site and publish it.
 
 ## Maybe later
 

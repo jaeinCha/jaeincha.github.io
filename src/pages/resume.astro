@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
 import { FILES, SITE } from '../data/site';
 import { publicFileExists } from '../lib/site-files';
 
@@ -13,13 +14,11 @@ const docs = [
 ---
 
 <BaseLayout title="Resume & CV" description={`Resume and CV of ${SITE.author}.`}>
-  <header class="page-header">
-    <h1>Resume & CV</h1>
-    <p class="lede">Both are available as PDFs to view here or download.</p>
+  <PageHead title="Resume & CV" lede="Available as PDFs to view here or download.">
     {docs.length > 1 && (
       <p class="doc-jump">{docs.map((d) => <a class="button" href={`#${d.id}`}>{d.title}</a>)}</p>
     )}
-  </header>
+  </PageHead>
 
   {docs.length === 0 && <p class="empty">Not available yet.</p>}
 

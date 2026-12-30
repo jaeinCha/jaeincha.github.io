@@ -3,6 +3,7 @@
 # skills: groups of skills, in the order shown.
 # work:   where they were used. For each entry:
 #   title:  name shown on the map (required)
+#   short:  shorter name for the map, when the title is long
 #   when:   dates
 #   post:   a post to link to, by its path under src/content/posts without the
 #           extension. Drafts aren't linked on the live site.
@@ -75,6 +76,7 @@ work:
     href: /livelab/ppo/
     skills: [Python, Reinforcement learning, Machine learning, MuJoCo, PyBullet]
   - title: Graph search (BFS, DFS, Dijkstra, A*)
+    short: Graph search
     when: 2026
     href: /series/livelab-planning/
     skills: [Python, C++, Motion planning]
@@ -82,16 +84,20 @@ work:
     when: 2025–2026
     skills: [Firmware, Python]
   - title: "[Undergrad Thesis] Mobile Robot Localization Performance Prediction Based on Map Characterizations"
+    short: Undergraduate thesis
     when: 2024–2025
     post: pf-localization-prediction
     skills: [Python, ROS2, Localization, Machine learning, Scikit-learn, TensorFlow and Keras, Data analysis]
   - title: Solar battery pack capstone
+    short: Solar battery pack
     when: 2024–2025
     skills: [C, Embedded systems, Firmware, PCB design (Altium)]
   - title: Samsung Austin Semiconductor, intern
+    short: Samsung Austin Semiconductor
     when: 2023–2025
     skills: [Python, SQL, JavaScript, Data analysis, Dashboards]
   - title: Stochastic Geomechanics Laboratory
+    short: Stochastic Geomechanics Lab
     when: 2022–2024
     skills: [Bayesian networks, Machine learning, Data analysis, Dashboards]
   - title: Single-cycle CPU

@@ -17,7 +17,7 @@ const statusLabel = { 'in-progress': 'In progress', complete: 'Complete' } as co
     <li class="project">
       <span class="project-year">{p.data.period ?? p.data.date.getUTCFullYear()}</span>
       <div class="project-body">
-        <h3 class="project-title"><a href={postUrl(p)}>{p.data.title}</a></h3>
+        <h2 class="project-title"><a href={postUrl(p)}>{p.data.title}</a></h2>
         <p class="project-summary">{p.data.summary}</p>
         {(p.data.status || p.data.series) && (
           <p class="project-facts">

@@ -3,6 +3,7 @@ import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 import { TYPE_KEYS, TOPIC_KEYS, SERIES_KEYS } from './lib/taxonomy';
 import { DEMO_KEYS } from './lib/livelab';
+import { pictureExists } from './lib/pictures';
 import { publicFileExists } from './lib/site-files';
 
 const allowed = (keys: readonly string[]) => `Allowed values: ${keys.join(', ')}`;
@@ -101,6 +102,12 @@ const posts = defineCollection({
           .strict()
           .optional(),
         thumbnail: image().optional(),
+        /** Dithered picture: a <key> in public/images/dither/ (see src/lib/pictures.ts). Used instead of the thumbnail. */
+        picture: z.string().refine(pictureExists, { message: 'No picture with this key in public/images/dither/.' }).optional(),
+        /** Projects: show as the large card on the Portfolio page. Needs a hero-size picture. */
+        featured: z.boolean().default(false),
+        /** Posts with a 3D simulation get the "Dithered view" switch at the top. */
+        simulation: z.boolean().default(false),
         /** Drafts show up in `npm run dev` but are left out of the published site. */
         draft: z.boolean().default(false),
       })
@@ -136,6 +143,8 @@ const books = defineCollection({
         authors: z.array(z.string()).min(1, 'List at least one author.'),
         publisher: z.string().optional(),
         year: z.number().int().optional(),
+        /** Sets how thick the 3D book is. */
+        pages: z.number().int().positive().optional(),
         isbn: z.string().optional(),
         link: z.url().optional(),
         /** The book as a PDF, used only by `npm run pdf-cover` to make a cover. Not shown on the site. */

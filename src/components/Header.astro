@@ -1,0 +1,64 @@
+---
+/** The logo, menu, and Blue switch: a fixed rail on wide screens, a top bar on small ones. */
+import logo64 from '../assets/logo-64.svg?raw';
+import logo52 from '../assets/logo-52.svg?raw';
+import wire from '../assets/logo-wire.svg?raw';
+import { SITE } from '../data/site';
+
+interface Props {
+  /** The menu item to mark, when it isn't clear from the address. */
+  section?: string;
+}
+
+const MENU = [
+  { label: 'Portfolio', href: '/portfolio/', paths: ['/portfolio'] },
+  { label: 'Posts', href: '/posts/', paths: ['/posts', '/series', '/keywords'] },
+  { label: 'LiveLab', href: '/livelab/', paths: ['/livelab'] },
+  { label: 'Bookshelf', href: '/bookshelf/', paths: ['/bookshelf'] },
+  { label: 'About', href: '/about/', paths: ['/about', '/resume'] },
+];
+const path = Astro.url.pathname;
+const section = Astro.props.section ?? MENU.find((m) => m.paths.some((p) => path.startsWith(p)))?.label;
+---
+
+<header class="rail">
+  <a class="brand" href="/" aria-label={`${SITE.title}, home`}>
+    <span class="brand-64" set:html={logo64} /><span class="brand-52" set:html={logo52} /><span class="brand-wire" set:html={wire} />
+  </a>
+  <button type="button" class="menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
+  <nav class="menu" id="menu" aria-label="Main">
+    {MENU.map((m) => (
+      <a href={m.href} class:list={{ 'is-current': m.label === section }} aria-current={path === m.href ? 'page' : undefined}>{m.label}</a>
+    ))}
+  </nav>
+  <button type="button" class="switch" data-ink-switch aria-pressed="false"><span class="switch-box"></span>Blue</button>
+</header>
+
+<script>
+  const root = document.documentElement;
+
+  const ink = document.querySelector<HTMLButtonElement>('[data-ink-switch]')!;
+  const isBlue = () => root.dataset.ink === 'blue';
+  ink.setAttribute('aria-pressed', String(isBlue()));
+  ink.addEventListener('click', () => {
+    const blue = !isBlue();
+    if (blue) root.dataset.ink = 'blue';
+    else delete root.dataset.ink;
+    ink.setAttribute('aria-pressed', String(blue));
+    try { localStorage.setItem('ink', blue ? 'blue' : 'bw'); } catch {}
+    // Canvas demos redraw in the new color.
+    window.dispatchEvent(new CustomEvent('themechange', { detail: 'dark' }));
+  });
+
+  const rail = document.querySelector<HTMLElement>('.rail')!;
+  const button = rail.querySelector<HTMLButtonElement>('.menu-button')!;
+  const setMenu = (open: boolean) => {
+    rail.classList.toggle('is-open', open);
+    button.setAttribute('aria-expanded', String(open));
+    button.textContent = open ? 'Close' : 'Menu';
+  };
+  button.addEventListener('click', () => setMenu(!rail.classList.contains('is-open')));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && rail.classList.contains('is-open')) { setMenu(false); button.focus(); }
+  });
+</script>

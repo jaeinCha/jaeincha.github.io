@@ -1,5 +1,5 @@
 /**
- * Site-wide settings: identity, bio, timeline, images, documents, and links.
+ * Site-wide settings: identity, bio, images, documents, and links.
  * Affiliations (labs, teams, schools) live in src/data/affiliations.yaml.
  *
  * Links left as '' are hidden on the live site. While running `npm run dev`
@@ -10,23 +10,20 @@ export const SITE = {
   title: 'Jaein Cha',
   description: 'Robotics study notes, paper reviews, and projects by Jaein Cha.',
   author: 'Jaein Cha',
-  /** Short line under your name in the sidebar. */
-  tagline: 'Robotics M.S. student at the University of Michigan.',
-  /** Shown in place of missing images. */
-  initials: 'JC',
+  /** Shown next to your name at the bottom of every page. */
+  location: 'Ann Arbor',
   /** This site's source code. */
   repo: 'https://github.com/jaeinCha/jaeinCha.github.io',
 };
 
 /**
  * Images and documents, as paths inside the `public/` folder.
- * Until a file exists there, the site shows your initials (images) or
- * leaves the link out (documents).
+ * Until a file exists there, the site leaves it out.
  */
 export const FILES = {
-  /** Small square image next to your name in the sidebar, also the browser tab icon. PNG, at least 128x128. */
+  /** Browser tab icon. PNG, at least 128x128. Without it, the tab shows public/favicon.svg (the logo). */
   icon: '/images/icon.png',
-  /** Profile photo on the home page. Square works best, at least 400x400. */
+  /** Profile photo on the About page, shown with the film look. Square, at least 744x744. */
   photo: '/images/profile.jpg',
   resume: '/docs/resume.pdf',
   cv: '/docs/cv.pdf',
@@ -41,19 +38,12 @@ export const PROFILE = {
   ],
 };
 
-/** Home-page timeline, oldest first. */
-export const TIMELINE: { when: string; what: string; href?: string }[] = [
-  { when: '2021–2025', what: 'B.S. in Computer Engineering, Texas A&M University' },
-  { when: '2025–2026', what: 'Firmware engineer, IBM' },
-  { when: '2026–present', what: 'M.S. in Robotics, University of Michigan' },
-];
-
 export interface ExternalLink {
   label: string;
   url: string;
 }
 
-/** Icons at the bottom of the sidebar, in this order. */
+/** Icons at the bottom of every page, in this order. */
 export const SOCIAL: ExternalLink[] = [
   { label: 'GitHub', url: 'https://github.com/jaeinCha' },
   { label: 'Google Scholar', url: '' },

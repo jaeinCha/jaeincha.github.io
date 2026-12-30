@@ -1,8 +1,8 @@
-/** Maps link labels in src/data/site.ts to icon names. */
+/** Maps link labels in src/data/site.ts to icons in src/assets/line-icons.json. */
 export const LABEL_ICONS: Record<string, string> = {
-  GitHub: 'github',
-  'Google Scholar': 'scholar',
-  LinkedIn: 'linkedin',
+  GitHub: 'gh',
+  'Google Scholar': 'gs',
+  LinkedIn: 'li',
   Email: 'mail',
   ORCID: 'orcid',
   RSS: 'rss',

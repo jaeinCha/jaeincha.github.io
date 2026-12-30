@@ -7,6 +7,7 @@
 # demos:  one entry per algorithm, in display order within its area.
 #   status: live    has a demo component (registered in src/livelab/demos.ts)
 #           planned shown on the LiveLab page as coming later
+#   picture: dithered picture, a <key> in public/images/dither/
 #   A post links to its entry with `livelab: <key>` in its front matter.
 
 areas:
@@ -54,16 +55,19 @@ demos:
     title: BFS and DFS
     area: planning
     status: live
+    picture: bfs
     summary: Two simple searches that differ only in which cell they explore next.
   dijkstra:
     title: Dijkstra's algorithm
     area: planning
     status: live
+    picture: dijkstra
     summary: Lowest-cost paths when some ground is harder to cross.
   astar:
     title: A* search
     area: planning
     status: live
+    picture: astar
     summary: Lowest-cost paths on a grid, guided by a heuristic.
   rrt:
     title: RRT
@@ -107,6 +111,7 @@ demos:
     title: PPO
     area: learning
     status: live
+    picture: ppo
     summary: Proximal Policy Optimization from scratch in NumPy, trained to swing up and balance a cart-pole in MuJoCo and PyBullet.
   isaac-lab-cartpole:
     title: Cart-pole in Isaac Lab

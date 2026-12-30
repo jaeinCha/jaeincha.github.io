@@ -1,116 +1,135 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Tags from '../components/Tags.astro';
-import Avatar from '../components/Avatar.astro';
-import ProjectList from '../components/ProjectList.astro';
+import PageHead from '../components/PageHead.astro';
 import SkillMap from '../components/SkillMap.astro';
-import SeriesCards from '../components/SeriesCards.astro';
-import BookCover from '../components/BookCover.astro';
-import { FILES, PROFILE, SITE, TIMELINE } from '../data/site';
+import PostCard from '../components/PostCard.astro';
+import LineIcon from '../components/LineIcon.astro';
+import { FILES, PROFILE, SOCIAL } from '../data/site';
 import { publicFileExists } from '../lib/site-files';
-import { getPosts, postUrl, formatDate } from '../lib/posts';
-import { getBooks, bookUrl } from '../lib/books';
+import { picture } from '../lib/pictures';
+import { getPosts } from '../lib/posts';
+import { getBooks, book3d } from '../lib/books';
+import { bookHtml } from '../lib/book3d';
 
 const posts = await getPosts();
-const recent = posts.slice(0, 5);
-const projects = posts.filter((p) => p.data.type === 'project').slice(0, 4);
-const reading = (await getBooks()).filter((b) => b.data.status === 'reading');
+const recent = posts.slice(0, 6);
+// Most recently started on the left. Books without a start date go last.
+const books = (await getBooks())
+  .filter((b) => b.data.status !== 'want-to-read')
+  .sort((a, b) => (b.data.started?.getTime() ?? 0) - (a.data.started?.getTime() ?? 0) || a.data.title.localeCompare(b.data.title))
+  .slice(0, 12);
+const shelf = await Promise.all(books.map(book3d));
 const dev = import.meta.env.DEV;
 const docs = [
   { label: 'Resume', href: '/resume/#resume', exists: publicFileExists(FILES.resume) },
   { label: 'CV', href: '/resume/#cv', exists: publicFileExists(FILES.cv) },
 ].filter((d) => d.exists || dev);
+const contact = SOCIAL.filter((l) => ['LinkedIn', 'Email'].includes(l.label) && (l.url || dev));
+
+const SCENES = [
+  { key: 'rover', label: 'Field rover' },
+  { key: 'humanoid', label: 'Humanoid' },
+  { key: 'manipulator', label: 'Mobile manipulator' },
+  { key: 'team', label: 'Multi-robot team' },
+].map((s) => ({ ...s, ...picture(s.key, 'hero')! }));
 ---
 
 <BaseLayout>
-  <section class="intro">
-    <div class="intro-head">
-      <Avatar src={FILES.photo} size={160} alt={`Photo of ${SITE.author}`} class="intro-photo" />
-      <h1 class="intro-title">{PROFILE.greeting}</h1>
-    </div>
-    {PROFILE.bio.map((para) => <p class="intro-text">{para}</p>)}
-    {docs.length > 0 && (
-      <p class="intro-docs">
-        {docs.map((d) => (
-          <a class:list={['button', { 'is-missing': !d.exists }]} href={d.href} title={d.exists ? undefined : 'Add the PDF to publish this'}>
-            {d.label}
-          </a>
-        ))}
-      </p>
-    )}
-  </section>
+  <script is:inline slot="head">
+    // Once per visit, cover the page until the intro starts, so it doesn't flash. /?intro plays it again.
+    try {
+      const again = new URLSearchParams(location.search).has('intro');
+      if (again || (!sessionStorage.getItem('intro-seen') && !matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        document.documentElement.dataset.intro = '';
+        setTimeout(() => delete document.documentElement.dataset.intro, 4000);
+      }
+    } catch {}
+  </script>
 
-  <section class="home-section" aria-labelledby="timeline-heading">
-    <h2 id="timeline-heading" class="section-title">Timeline</h2>
-    <ol class="timeline">
-      {TIMELINE.map((t) => (
-        <li>
-          <span class="timeline-when">{t.when}</span>
-          <span class="timeline-what">{t.href ? <a href={t.href}>{t.what}</a> : t.what}</span>
-        </li>
-      ))}
-    </ol>
-  </section>
+  <PageHead title={PROFILE.greeting} note="Robotics" />
+  <a class="hero" href="/portfolio/" aria-label="Open the portfolio" data-hero>
+    {SCENES.map((s, i) => (
+      <span class:list={['hero-scene', { 'is-on': i === 0 }]} data-key={s.key} data-label={s.label}>
+        <img class="dither ink-bw" src={s.bw} width={s.width} height={s.height} alt="" loading="lazy" />
+        <img class="dither ink-blue" src={s.blue} width={s.width} height={s.height} alt="" loading="lazy" />
+      </span>
+    ))}
+    <span class="hero-tag" data-hero-label>{SCENES[0].label}</span>
+    <span class="hero-tag hero-tag-right">
+      <svg width="14" height="16" viewBox="0 0 14 16" fill="none" stroke="var(--accent)" stroke-width="1.5" aria-hidden="true"><path d="M1.5 1.5L12.5 8L1.5 14.5Z" /></svg>
+      <span class="if-mouse">Click to explore</span><span class="if-touch">Tap to explore</span>
+    </span>
+  </a>
 
-  <section class="home-section" aria-labelledby="skills-heading">
-    <h2 id="skills-heading" class="section-title">Skill map</h2>
-    <SkillMap posts={posts} />
-  </section>
-
-  <section class="home-section" aria-labelledby="recent-heading">
-    <div class="section-head">
-      <h2 id="recent-heading" class="section-title">Recent posts</h2>
-      <a class="section-more" href="/posts/">All posts</a>
-    </div>
-    <ul class="post-rows">
-      {recent.map((p) => (
-        <li class="post-row">
-          <a class="post-row-title" href={postUrl(p)}>{p.data.title}{p.data.draft && <span class="draft-flag">Draft</span>}</a>
-          <time class="post-row-date" datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
-          <Tags type={p.data.type} topics={p.data.topics} />
-        </li>
-      ))}
-    </ul>
-  </section>
-
-  <section class="home-section" aria-labelledby="series-heading">
-    <div class="section-head">
-      <h2 id="series-heading" class="section-title">Series</h2>
-      <a class="section-more" href="/series/">All series</a>
-    </div>
-    <SeriesCards posts={posts} />
-  </section>
-
-  {projects.length > 0 && (
-    <section class="home-section" aria-labelledby="projects-heading">
-      <div class="section-head">
-        <h2 id="projects-heading" class="section-title">Portfolio</h2>
-        <a class="section-more" href="/portfolio/">All projects</a>
-      </div>
-      <ProjectList projects={projects} />
-    </section>
-  )}
-
-  {reading.length > 0 && (
-    <section class="home-section" aria-labelledby="reading-heading">
-      <div class="section-head">
-        <h2 id="reading-heading" class="section-title">Currently reading</h2>
-        <a class="section-more" href="/bookshelf/">Bookshelf</a>
-      </div>
-      <ul class="reading-list">
-        {reading.map((b) => (
+  <section class="section" aria-labelledby="about-heading">
+    <h2 id="about-heading">About</h2>
+    <div class="home-about">
+      <div class="home-bio">{PROFILE.bio.map((para) => <p>{para}</p>)}</div>
+      <ul class="contact">
+        {docs.length > 0 && (
           <li>
-            <a class="reading-item" href={bookUrl(b)}>
-              <BookCover book={b} width={56} />
-              <span class="reading-text">
-                <span class="reading-title">{b.data.title}</span>
-                <span class="reading-author">{b.data.authors.join(', ')}</span>
-                {b.data.started && <span class="reading-since">Since {formatDate(b.data.started, { month: 'short', year: 'numeric' })}</span>}
-              </span>
-            </a>
+            {docs.map((d) => <a class:list={{ 'is-missing': !d.exists }} href={d.href} title={d.exists ? undefined : 'Add the PDF to publish this'}>{d.label}</a>)}
+            <LineIcon name="doc" />
+          </li>
+        )}
+        {contact.map((l) => (
+          <li>
+            {l.url ? <a href={l.url}>{l.label === 'Email' ? l.url.replace('mailto:', '') : l.label}</a> : <span class="is-missing">{l.label}: link needed</span>}
+            <LineIcon name={l.label === 'Email' ? 'mail' : 'li'} />
           </li>
         ))}
       </ul>
+    </div>
+  </section>
+
+  <section class="section" aria-labelledby="skills-heading">
+    <h2 id="skills-heading">Skill map</h2>
+    <SkillMap posts={posts} start="Motion planning" />
+  </section>
+
+  <section class="section" aria-labelledby="recent-heading">
+    <div class="section-head"><h2 id="recent-heading">Recent posts</h2><a href="/posts/">All posts</a></div>
+    <ul class="post-cards">{recent.map((p) => <PostCard post={p} />)}</ul>
+  </section>
+
+  {shelf.length > 0 && (
+    <section class="section" aria-labelledby="shelf-heading">
+      <div class="section-head"><h2 id="shelf-heading">Bookshelf</h2><a href="/bookshelf/">All books</a></div>
+      <div class="shelf-3d spines" data-spines set:html={shelf.map((b) => bookHtml(b)).join('')} />
+      <p class="shelf-caption"><span data-title>{shelf[0].title}</span><span class="muted" data-authors>{shelf[0].authors.join(', ')}</span></p>
     </section>
   )}
 </BaseLayout>
+
+<script>
+  import { playIntro } from '../scripts/intro';
+  import { moveBooks } from '../scripts/shelf';
+
+  document.querySelectorAll<HTMLElement>('[data-spines]').forEach(moveBooks);
+
+  // Moving across the hero switches scenes.
+  const hero = document.querySelector<HTMLElement>('[data-hero]')!;
+  const scenes = [...hero.querySelectorAll<HTMLElement>('.hero-scene')];
+  const label = hero.querySelector('[data-hero-label]')!;
+  const root = document.documentElement;
+  const src = (scene: HTMLElement) => scene.querySelector<HTMLImageElement>(root.dataset.ink === 'blue' ? '.ink-blue' : '.ink-bw')!;
+  hero.addEventListener('pointerenter', () => scenes.forEach((s) => (src(s).loading = 'eager')));
+  hero.addEventListener('pointermove', (e) => {
+    if (e.pointerType === 'touch') return;
+    const r = hero.getBoundingClientRect();
+    const at = Math.min(scenes.length - 1, Math.max(0, Math.floor(((e.clientX - r.left) / r.width) * scenes.length)));
+    if (scenes[at].classList.contains('is-on')) return;
+    scenes.forEach((s, i) => s.classList.toggle('is-on', i === at));
+    label.textContent = scenes[at].dataset.label!;
+  });
+
+  if ('intro' in root.dataset) {
+    const logo = [...document.querySelectorAll<SVGSVGElement>('.brand .mark')].find((m) => m.getClientRects().length);
+    if (logo) {
+      scrollTo(0, 0);
+      void playIntro(logo, Object.fromEntries(scenes.map((s) => [s.dataset.key!, src(s).src])));
+      try { sessionStorage.setItem('intro-seen', '1'); } catch {}
+    }
+    delete root.dataset.intro;
+  }
+</script>

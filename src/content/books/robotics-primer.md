@@ -3,6 +3,7 @@ title: "The Robotics Primer"
 authors: [Maja J. Matarić]
 publisher: MIT Press
 year: 2007
+pages: 288
 isbn: "9780262633543"
 cover: ./covers/robotics-primer.jpg
 status: finished

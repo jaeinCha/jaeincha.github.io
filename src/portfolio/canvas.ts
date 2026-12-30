@@ -1,8 +1,7 @@
 /** Shared canvas helpers for the portfolio demos. */
 
 /**
- * Reads theme colors. Canvas can't use CSS custom properties that hold
- * light-dark(), so each one is resolved through a hidden element's color.
+ * Reads theme colors. Canvas can't use CSS custom properties, so each one is resolved through a hidden element's color.
  */
 export function colorReader(root: HTMLElement) {
   const probe = document.createElement('span');
@@ -26,7 +25,21 @@ export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: numb
   return ctx;
 }
 
-/** Redraws when the element's width or the site's theme changes. */
+/**
+ * A fill made of 2-pixel square dots: 'open' fills a quarter of the area,
+ * 'closed' is an even checkerboard.
+ */
+export function dots(ctx: CanvasRenderingContext2D, color: string, density: 'open' | 'closed') {
+  const tile = document.createElement('canvas');
+  tile.width = tile.height = 4;
+  const t = tile.getContext('2d')!;
+  t.fillStyle = color;
+  t.fillRect(2, 0, 2, 2);
+  if (density === 'closed') t.fillRect(0, 2, 2, 2);
+  return ctx.createPattern(tile, 'repeat')!;
+}
+
+/** Redraws when the element's width or the Blue switch changes. */
 export function redrawOn(element: HTMLElement, draw: () => void) {
   let width = 0;
   new ResizeObserver(() => {
@@ -35,5 +48,4 @@ export function redrawOn(element: HTMLElement, draw: () => void) {
     draw();
   }).observe(element);
   window.addEventListener('themechange', draw);
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', draw);
 }

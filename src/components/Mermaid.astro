@@ -5,25 +5,18 @@
 <script>
   const blocks = [...document.querySelectorAll<HTMLElement>('pre.mermaid')];
   if (blocks.length) {
-    const isDark = () => {
-      const t = document.documentElement.dataset.theme;
-      return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
-    };
     const { default: mermaid } = await import('mermaid');
-
-    const draw = async () => {
-      mermaid.initialize({ startOnLoad: false, theme: isDark() ? 'dark' : 'default', securityLevel: 'strict' });
-      blocks.forEach((b) => {
-        b.removeAttribute('data-processed');
-        b.textContent = b.dataset.source ?? b.textContent;
-      });
-      await mermaid.run({ nodes: blocks });
-    };
-
-    await draw();
-    window.addEventListener('themechange', draw);
-    matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
-      if (!document.documentElement.dataset.theme) draw();
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      theme: 'base',
+      themeVariables: {
+        darkMode: true, background: '#000000', fontFamily: "'Special Gothic', sans-serif",
+        primaryColor: '#000000', primaryTextColor: '#F5F5F2', primaryBorderColor: '#F5F5F2',
+        secondaryColor: '#1C1C1B', tertiaryColor: '#000000', lineColor: '#A3A3A0', textColor: '#F5F5F2',
+      },
     });
+    await document.fonts.ready;
+    await mermaid.run({ nodes: blocks });
   }
 </script>

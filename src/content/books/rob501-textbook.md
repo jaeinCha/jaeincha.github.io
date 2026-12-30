@@ -2,6 +2,7 @@
 title: "ROB 501: Mathematics for Robotics"
 authors: [Jessy W. Grizzle]
 year: 2022
+pages: 142
 link: https://github.com/michiganrobotics/rob501/tree/main/Textbook
 pdf: https://github.com/michiganrobotics/rob501/raw/main/Textbook/ROB501_Textbook2022_03_21.pdf
 cover: ./covers/rob501-textbook.jpg

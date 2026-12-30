@@ -1,0 +1,17 @@
+---
+/** A page's title with a line running to a short note on the right. */
+interface Props {
+  title: string;
+  note?: string;
+  lede?: string;
+}
+
+const { title, note, lede } = Astro.props;
+---
+
+<header class="page-head">
+  <slot name="crumb" />
+  <div class="page-head-line"><h1><slot name="title">{title}</slot></h1><i></i>{note && <span>{note}</span>}</div>
+  {lede && <p class="lede">{lede}</p>}
+  <slot />
+</header>

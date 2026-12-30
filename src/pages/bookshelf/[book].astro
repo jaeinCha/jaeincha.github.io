@@ -26,11 +26,10 @@ const monthYear = { month: 'short', year: 'numeric' } as const;
 
 <BaseLayout title={d.title} description={d.summary ?? `Notes on ${d.title} by ${d.authors.join(', ')}.`}>
   <article class="book-review" data-pagefind-body>
-    <p class="crumb" data-pagefind-ignore><a href="/bookshelf/">Bookshelf</a></p>
-    <p class="book-review-label" data-pagefind-ignore>Book review</p>
+    <p class="crumb" data-pagefind-ignore><a href="/bookshelf/">Bookshelf</a> / Book review</p>
 
     <div class="book-review-head">
-      <BookCover book={book} width={200} loading="eager" class="book-review-cover" />
+      <div><BookCover book={book} /></div>
       <div class="book-review-info">
         <h1>{d.title}</h1>
         {d.subtitle && <p class="book-review-subtitle">{d.subtitle}</p>}
@@ -43,13 +42,13 @@ const monthYear = { month: 'short', year: 'numeric' } as const;
         </div>
 
         <dl class="book-facts" data-pagefind-ignore>
-          <div><dt>Status</dt><dd><span class="status-pill" data-status={d.status}>{STATUS_LABEL[d.status]}</span></dd></div>
+          <div><dt>Status</dt><dd>{STATUS_LABEL[d.status]}</dd></div>
           {d.started && <div><dt>Started</dt><dd>{formatDate(d.started, monthYear)}</dd></div>}
           {d.finished && <div><dt>Finished</dt><dd>{formatDate(d.finished, monthYear)}</dd></div>}
           {d.publisher && <div><dt>Publisher</dt><dd>{d.publisher}{d.year && `, ${d.year}`}</dd></div>}
           {!d.publisher && d.year && <div><dt>Published</dt><dd>{d.year}</dd></div>}
           {d.isbn && <div><dt>ISBN</dt><dd>{d.isbn}</dd></div>}
-          <div><dt>Topics</dt><dd class="tags">{d.topics.map((t) => <a class="tag" href={`/posts/topic/${t}/`}>{TOPICS[t]}</a>)}</dd></div>
+          <div><dt>Topics</dt><dd>{d.topics.map((t, i) => <>{i > 0 && ', '}<a href={`/posts/topic/${t}/`}>{TOPICS[t]}</a></>)}</dd></div>
         </dl>
         {d.link && <p><a class="button" href={d.link}>More about this book</a></p>}
       </div>

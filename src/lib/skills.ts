@@ -4,6 +4,7 @@ import raw from '../data/skills.yaml?raw';
 
 export interface Work {
   title: string;
+  short?: string;
   when?: string;
   post?: string;
   href?: string;

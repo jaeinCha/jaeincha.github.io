@@ -24,7 +24,6 @@ const dev = import.meta.env.DEV;
 <script>
   const mount = document.querySelector<HTMLElement>('.giscus-mount');
   if (mount) {
-    const explicit = () => document.documentElement.dataset.theme;
     const s = document.createElement('script');
     s.src = 'https://giscus.app/client.js';
     s.async = true;
@@ -41,15 +40,9 @@ const dev = import.meta.env.DEV;
       'data-input-position': 'top',
       'data-lang': 'en',
       'data-loading': 'lazy',
-      'data-theme': explicit() ?? 'preferred_color_scheme',
+      'data-theme': 'dark',
     };
     Object.entries(attrs).forEach(([k, v]) => s.setAttribute(k, v));
     mount.append(s);
-
-    // Follow the site's theme button.
-    window.addEventListener('themechange', (e) => {
-      const frame = document.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
-      frame?.contentWindow?.postMessage({ giscus: { setConfig: { theme: (e as CustomEvent).detail } } }, 'https://giscus.app');
-    });
   }
 </script>

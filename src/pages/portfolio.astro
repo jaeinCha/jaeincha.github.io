@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import PageHead from '../components/PageHead.astro';
 import Icon from '../components/Icon.astro';
 import ProjectGrid from '../components/ProjectGrid.astro';
 import ProjectList from '../components/ProjectList.astro';
@@ -8,11 +9,8 @@ import { getPosts } from '../lib/posts';
 const projects = (await getPosts()).filter((p) => p.data.type === 'project');
 ---
 
-<BaseLayout title="Portfolio" description="Research and projects, with write-ups, demos you can run in the browser, and reports." wide>
-  <header class="page-header">
-    <h1>Portfolio</h1>
-    <p class="lede">Research and projects, with demos you can run in the browser.</p>
-  </header>
+<BaseLayout title="Portfolio" description="Research and projects, with write-ups, demos you can run in the browser, and reports." >
+  <PageHead title="Portfolio" note={`${projects.length} projects`} lede="Research and projects, with demos you can run in the browser." />
 
   {projects.length === 0 ? (
     <p class="empty">No projects yet.</p>

@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of late November 2026. Jaein's own checklist is `TODO.md`; this file
+Status as of late December 2026. Jaein's own checklist is `TODO.md`; this file
 is the technical view.
 
 ## Done
@@ -28,13 +28,11 @@ Waiting on Jaein to install Isaac Lab 3.0 on the RTX 3080 desktop. Plan in
 `learning/isaaclab/README.md`. Also queued: more seeds, stronger push
 robustness, domain randomization.
 
-## Then: phase 3, the visual design pass
+## Phase 3: visual redesign
 
-Not started. Before building, ask Jaein what they want changed; don't redesign
-unprompted. Scope agreed so far: typography, spacing, colors, page layouts,
-mobile navigation. Constraints already set: blue accent only, keep IBM Plex
-Sans headings, layout stays inspired by taniarascia.com without copying her
-assets or wording.
+Built and published in December 2026. Open items are in `TODO.md`. See
+"Visual redesign" in `docs/decisions.md`. The design source (Blender scenes, PNG
+previews, Figma change log) is in `../redesign-source/`, outside this repo.
 
 ## LiveLab: what's next
 
@@ -47,7 +45,6 @@ binary heap, RRT on the KD-tree). Ask Jaein which to do next.
 - Google Scholar, ORCID, LinkedIn, Email links in `src/data/site.ts`.
 - `src/data/affiliations.yaml`: URLs and remaining notes; maybe add a
   `Work:` section (IBM, internships).
-- Images: `public/images/profile.jpg`, `public/images/icon.png`.
 - PDFs: `public/docs/resume.pdf`, `public/docs/cv.pdf`.
 - Create the `robotics-algorithms` GitHub repo, push it, and add it as the
   `algorithms` submodule; then remove `draft: true` from the A* post.

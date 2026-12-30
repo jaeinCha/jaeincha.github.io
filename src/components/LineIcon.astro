@@ -1,0 +1,16 @@
+---
+/** Line-drawn icons with dithered shading: the footer, About, and the home page. */
+import icons from '../assets/line-icons.json';
+
+interface Props {
+  name: string;
+}
+
+const icon = (icons as Record<string, { k: number; line: string; dots: string }>)[Astro.props.name];
+if (!icon) throw new Error(`Unknown line icon "${Astro.props.name}"`);
+---
+
+<svg class="line-icon" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+  <path d={icon.dots} fill="currentColor" shape-rendering="crispEdges" />
+  <path d={icon.line} transform={`scale(${icon.k})`} fill="none" stroke="currentColor" stroke-width={1.5 / icon.k} />
+</svg>

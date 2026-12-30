@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
+import PageHead from '../../components/PageHead.astro';
 import Tags from '../../components/Tags.astro';
 import { SERIES, SERIES_STATUS_LABEL } from '../../lib/taxonomy';
-import { getPosts, seriesPosts, postUrl, formatDate } from '../../lib/posts';
+import { getPosts, seriesPosts, postUrl, stamp } from '../../lib/posts';
 
 export async function getStaticPaths() {
   const posts = await getPosts();
@@ -17,15 +18,13 @@ const info = SERIES[key];
 ---
 
 <BaseLayout title={info.title} description={info.description}>
-  <header class="page-header">
-    <p class="crumb"><a href="/series/">All series</a></p>
-    <h1>{info.title}</h1>
-    <p class="lede">{info.description}</p>
+  <PageHead title={info.title} note={`${parts.length} ${parts.length === 1 ? 'part' : 'parts'}`} lede={info.description}>
+    <p class="crumb" slot="crumb"><a href="/series/">All series</a></p>
     <p class="series-facts">
       <span class="status" data-status={info.status}>{SERIES_STATUS_LABEL[info.status]}</span>
       {info.repo && <a href={`https://github.com/${info.repo}`}>Source on GitHub</a>}
     </p>
-  </header>
+  </PageHead>
 
   {parts.length === 0 ? (
     <p class="empty">No parts published yet.</p>
@@ -39,7 +38,7 @@ const info = SERIES[key];
             {p.data.draft && <span class="draft-flag">Draft</span>}
             <p class="series-part-summary">{p.data.summary}</p>
             <div class="series-part-meta">
-              <time datetime={p.data.date.toISOString()}>{formatDate(p.data.date)}</time>
+              <time class="stamp" datetime={p.data.date.toISOString()}>{stamp(p.data.date)}</time>
               <Tags type={p.data.type} topics={p.data.topics} />
             </div>
           </div>
