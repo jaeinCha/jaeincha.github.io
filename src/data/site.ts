@@ -46,10 +46,10 @@ export interface ExternalLink {
 /** Icons at the bottom of every page, in this order. */
 export const SOCIAL: ExternalLink[] = [
   { label: 'GitHub', url: 'https://github.com/jaeinCha' },
-  { label: 'Google Scholar', url: '' },
-  { label: 'ORCID', url: '' }, // https://orcid.org/0000-0000-0000-0000
-  { label: 'LinkedIn', url: '' },
-  { label: 'Email', url: '' }, // use 'mailto:you@example.com'
+  { label: 'Google Scholar', url: 'https://scholar.google.com/citations?user=-JSIaOoAAAAJ&hl=en' },
+  { label: 'ORCID', url: 'https://orcid.org/0009-0009-6044-6964' },
+  { label: 'LinkedIn', url: 'https://www.linkedin.com/in/jaeincha' },
+  { label: 'Email', url: 'mailto:jaeincha@umich.edu' },
 ];
 
 /**

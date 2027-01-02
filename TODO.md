@@ -12,11 +12,12 @@ the start, and update it when work is finished or added. Check items off as they
       `projects/three-simulators/01-cartpole-mujoco-pybullet.mdx`.
 - [ ] Turn on comments: Discussions, giscus app, "Comments" category, IDs in
       `src/data/site.ts` (README → Comments).
-- [ ] Fill in Google Scholar, ORCID, LinkedIn, and Email links in
+- [x] Fill in Google Scholar, ORCID, LinkedIn, and Email links in
       `src/data/site.ts`.
 - [ ] `src/data/affiliations.yaml`: links and remaining notes; decide whether to add a `Work:` section (IBM,
       internships).
-- [ ] Add `public/docs/resume.pdf` and `public/docs/cv.pdf`.
+- [x] Add `public/docs/cv.pdf` (updated January 2027).
+- [ ] Add `public/docs/resume.pdf`.
 - [ ] Check the live site after the next deploy: comments, search, notebook
       "View on GitHub" / "Open in Colab" links, and whether About still
       disappears from the sidebar on the Bookshelf page.
