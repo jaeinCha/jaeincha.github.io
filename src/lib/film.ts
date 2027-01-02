@@ -23,6 +23,8 @@ const COVERS = join(root, 'src/content/books/covers');
 /** Every picture served from /film/<name>.jpg. */
 export const FILM_IMAGES: Record<string, FilmImage> = {
   'sim-overview': { file: join(root, 'src/content/posts/projects/warehouse-overview.jpg'), width: 1160, seed: 4, grain: 0.05, vignette: 0.3, specks: 10 },
+  'sim-pick': { file: join(root, 'src/content/posts/projects/warehouse-pick.jpg'), width: 1160, seed: 5, grain: 0.05, vignette: 0.3, specks: 10 },
+  'sim-scanner': { file: join(root, 'src/content/posts/projects/warehouse-scanner.jpg'), width: 1160, seed: 6, grain: 0.05, vignette: 0.3, specks: 10 },
 };
 const photo = join(root, 'public/images/profile.jpg');
 if (existsSync(photo)) FILM_IMAGES.profile = { file: photo, width: 744, seed: 2, grain: 0.055, vignette: 0.25, specks: 5 };

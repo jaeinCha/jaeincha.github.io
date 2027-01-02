@@ -49,7 +49,7 @@ The robot takes six boxes from a pallet to a conveyor, one at a time. A rack blo
 the direct route, and a scanner arch over the conveyor leaves a narrow gap to reach
 through.
 
-![The robot pressing its suction gripper against the top box of a stack](./warehouse-pick.jpg)
+![The robot pressing its suction gripper against the top box of a stack](/film/sim-pick.jpg)
 
 ```mermaid
 flowchart LR
@@ -102,7 +102,7 @@ and the orange one is what the robot follows. The optimizer shortens the path, p
 from obstacles, and drops any step that would cause a collision. Then the path is
 timed to respect each joint's speed and acceleration limits.
 
-![The gripper holding a box under the scanner arch, with the planned path drawn in orange](./warehouse-scanner.jpg)
+![The gripper holding a box under the scanner arch, with the planned path drawn in orange](/film/sim-scanner.jpg)
 
 <SourceCode dir="manipulator" file="trajectory.ts" region="optimize" />
 

@@ -6,7 +6,8 @@
 
 <script>
   const root = document.documentElement;
-  const button = document.querySelector<HTMLButtonElement>('[data-sim-look]')!;
+  // 'button' matters: <html> gets data-sim-look too, once the choice is saved.
+  const button = document.querySelector<HTMLButtonElement>('button[data-sim-look]')!;
   const sync = () => button.setAttribute('aria-pressed', String(root.dataset.simLook === 'dither'));
   button.addEventListener('click', () => {
     if (root.dataset.simLook === 'dither') delete root.dataset.simLook;
