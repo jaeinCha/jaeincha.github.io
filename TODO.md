@@ -115,8 +115,11 @@ classes, paper reading, research projects, and books.
 ## Warehouse robot
 
 - [ ] Check the post and rewrite it in my own words. Review the results table.
-- [ ] Ideas: a C++ or ROS 2 version, box detection from a simulated camera, and
-      wrong masses in the controller.
+- [x] Engineer's console, depth camera, slipping suction, weighing, and recovery
+      (January 2027).
+- [x] Review the console before it goes live.
+- [ ] Ideas: a C++ or ROS 2 version, a trained segmentation network, and wrong robot
+      masses in the controller.
 
 ## Skills to add
 

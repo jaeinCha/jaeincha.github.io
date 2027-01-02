@@ -4,70 +4,113 @@
  * software is in src/manipulator/. MuJoCo (about 11 MB) and three.js only
  * download when the visitor starts the simulation.
  */
+const layers = [
+  { key: 'plans', label: 'Plans', color: '#ff7a3d', on: true },
+  { key: 'camera', label: 'Camera points', color: '#5ce08a', on: true },
+  { key: 'spheres', label: 'Collision shapes', color: '#f5f5f2' },
+  { key: 'frames', label: 'Joint axes', color: '#e5484d' },
+  { key: 'uncertainty', label: 'Uncertainty, 20× size', color: '#3d8bff' },
+];
+const parts = [
+  { key: 'useCamera', label: 'Find boxes with the camera' },
+  { key: 'weighBoxes', label: 'Weigh boxes and slow down for heavy ones' },
+  { key: 'modelBased', label: 'Dynamics model in the controller' },
+  { key: 'useMarkers', label: 'Correct position with wall markers' },
+  { key: 'optimizePaths', label: 'Optimize arm paths' },
+];
+const stats = [
+  { key: 'rate', label: 'Boxes per hour' },
+  { key: 'boxes', label: 'Delivered' },
+  { key: 'misses', label: 'Missed grabs' },
+  { key: 'dropped', label: 'Dropped' },
+  { key: 'assisted', label: 'Needed a person' },
+];
 ---
 
 <figure class="livelab-embed" id="demo" data-pagefind-ignore>
   <figcaption class="livelab-embed-bar"><span class="livelab-embed-title">Try it: the full simulation</span></figcaption>
-  <div class="lab pf-demo" data-warehouse-demo>
-    <div class="lab-toolbar">
-      <div class="lab-group" role="group" aria-label="Simulation">
-        <button type="button" class="lab-button lab-primary" data-action="run">Start simulation</button>
-        <button type="button" class="lab-button" data-action="reset" disabled>Reset</button>
-        <label class="lab-field"><span>Speed</span>
-          <select data-control="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
-        </label>
-        <label class="lab-field"><span>Camera</span>
-          <select data-control="camera"><option value="room">Whole room</option><option value="follow">Follow robot</option></select>
-        </label>
+  <div class="lab pf-demo wh" data-warehouse-demo>
+    <div class="wh-main">
+      <div class="lab-toolbar">
+        <div class="lab-group" role="group" aria-label="Simulation">
+          <button type="button" class="lab-button lab-primary" data-action="run">Start simulation</button>
+          <button type="button" class="lab-button" data-action="reset" disabled>New boxes</button>
+          <label class="lab-field"><span>Speed</span>
+            <select data-control="speed"><option value="1">1×</option><option value="2" selected>2×</option><option value="4">4×</option></select>
+          </label>
+          <label class="lab-field"><span>Camera</span>
+            <select data-control="camera"><option value="room">Whole room</option><option value="follow">Follow robot</option></select>
+          </label>
+          <label class="lab-field"><span>Suction</span>
+            <select data-control="vacuum"><option value="1">Normal</option><option value="0.6">Worn</option></select>
+          </label>
+        </div>
+        <button type="button" class="lab-button wh-full" data-action="full" aria-pressed="false">Full screen</button>
       </div>
-    </div>
-    <div class="wh-stage">
-      <canvas role="img" aria-label="3D view of a mobile robot moving boxes from a pallet to a conveyor" hidden></canvas>
-      <div data-poster>
-        <img class="wh-film" src="/film/sim-overview.jpg" alt="" loading="lazy" />
-        <span class="wh-dots">
-          <img class="dither" data-theme-only="dark" src="/images/dither/sim-overview-blue.png" alt="" loading="lazy" />
-          <img class="dither" data-theme-only="light" src="/images/dither/sim-overview-blue-day.png" alt="" loading="lazy" />
-        </span>
+      <div class="wh-stage">
+        <canvas role="img" aria-label="3D view of a mobile robot moving boxes from a pallet to a conveyor" hidden></canvas>
+        <div data-poster>
+          <img class="wh-film" src="/film/sim-overview.jpg" alt="" loading="lazy" />
+          <span class="wh-dots">
+            <img class="dither" data-theme-only="dark" src="/images/dither/sim-overview-blue.png" alt="" loading="lazy" />
+            <img class="dither" data-theme-only="light" src="/images/dither/sim-overview-blue-day.png" alt="" loading="lazy" />
+          </span>
+        </div>
       </div>
+      <p class="lab-status" aria-live="polite" data-status>Press Start simulation to load MuJoCo (about 11 MB, downloaded once).</p>
+      <div class="wh-switches" role="group" aria-label="Show in the 3D view">
+        {layers.map((l) => (
+          <label class="pf-check"><input type="checkbox" checked={l.on} data-layer={l.key} /><span class="wh-key" style={`background:${l.color}`}></span>{l.label}</label>
+        ))}
+      </div>
+      <canvas class="wh-strip" data-strip role="img" aria-label="The last minute: the robot's task, how far the gripper is off its path, the error in its position estimate, and how much of the suction is in use"></canvas>
     </div>
-    <p class="lab-status" aria-live="polite" data-status>Press Start simulation to load MuJoCo (about 11 MB, downloaded once).</p>
-    <div class="wh-switches" role="group" aria-label="Turn parts of the robot's software on or off">
-      <label class="pf-check"><input type="checkbox" checked data-option="modelBased" /> Dynamics model in the controller</label>
-      <label class="pf-check"><input type="checkbox" checked data-option="useMarkers" /> Correct position with wall markers</label>
-      <label class="pf-check"><input type="checkbox" checked data-option="optimizePaths" /> Optimize arm paths</label>
-      <label class="pf-check"><input type="checkbox" checked data-plans /> Show plans</label>
+    <div class="wh-side">
+      <dl class="pf-stats wh-stats">
+        {stats.map((x) => <div><dt>{x.label}</dt><dd data-out={x.key}>0</dd></div>)}
+      </dl>
+      <section class="wh-panel">
+        <h3>Joint torque, share of limit</h3>
+        <canvas data-joints role="img" aria-label="Torque in use at each joint"></canvas>
+      </section>
+      <section class="wh-panel">
+        <h3>Log</h3>
+        <ol class="wh-log" data-log tabindex="0" aria-label="Event log, newest first"><li class="muted">Nothing yet.</li></ol>
+      </section>
+      <section class="wh-panel">
+        <h3>Turn parts off</h3>
+        <div class="wh-parts" role="group" aria-label="Parts of the robot's software">
+          {parts.map((p) => <label class="pf-check"><input type="checkbox" checked data-option={p.key} /> {p.label}</label>)}
+        </div>
+      </section>
     </div>
-    <dl class="pf-stats wh-stats">
-      <div><dt>Boxes delivered</dt><dd data-out="boxes">0</dd></div>
-      <div><dt>Missed grabs</dt><dd data-out="misses">0</dd></div>
-      <div><dt>Gripper tracking error</dt><dd data-out="track">0 mm</dd></div>
-      <div><dt>Position estimate error</dt><dd data-out="located">0 mm</dd></div>
-    </dl>
-    <ul class="lab-legend" aria-label="Legend">
-      <li><span class="lab-swatch" style="background: #3d8bff"></span>Base path, and where the robot thinks it is</li>
-      <li><span class="lab-swatch" style="background: #ffd166"></span>Planner's arm path</li>
-      <li><span class="lab-swatch" style="background: #ff7a3d"></span>Optimized arm path</li>
-    </ul>
-    <p class="lab-hint">Drag to look around, and pinch or scroll with Ctrl to zoom. Turn a part off to see what it was doing.</p>
+    <p class="lab-hint wh-hint">Drag to look around, and pinch or scroll with Ctrl to zoom. Point at the plots to read a moment.</p>
   </div>
 </figure>
 
 <script>
   import type { Warehouse as Sim, Options } from '../../manipulator/warehouse';
-  import type { WarehouseView as View } from '../../manipulator/view';
+  import type { Layer, WarehouseView as View } from '../../manipulator/view';
+  import { History, drawJoints, drawStrip, jointsHeight, stripHeight } from '../../manipulator/console';
+  import { colorReader, fitCanvas, redrawOn } from '../../portfolio/canvas';
 
   document.querySelectorAll<HTMLElement>('[data-warehouse-demo]').forEach((root) => {
     const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
-    const canvas = q<HTMLCanvasElement>('canvas');
+    const canvas = q<HTMLCanvasElement>('.wh-stage canvas');
+    const strip = q<HTMLCanvasElement>('[data-strip]');
+    const joints = q<HTMLCanvasElement>('[data-joints]');
     const stage = q<HTMLElement>('.wh-stage');
     const status = q<HTMLElement>('[data-status]');
+    const log = q<HTMLElement>('[data-log]');
     const runButton = q<HTMLButtonElement>('[data-action="run"]');
     const resetButton = q<HTMLButtonElement>('[data-action="reset"]');
+    const fullButton = q<HTMLButtonElement>('[data-action="full"]');
     const speed = q<HTMLSelectElement>('[data-control="speed"]');
     const cameraMode = q<HTMLSelectElement>('[data-control="camera"]');
-    const plans = q<HTMLInputElement>('[data-plans]');
+    const vacuum = q<HTMLSelectElement>('[data-control="vacuum"]');
+    const layers = [...root.querySelectorAll<HTMLInputElement>('[data-layer]')];
     const switches = [...root.querySelectorAll<HTMLInputElement>('[data-option]')];
+    const color = colorReader(root);
     const out = (k: string, v: string) => {
       const el = q<HTMLElement>(`[data-out="${k}"]`);
       if (el.textContent !== v) el.textContent = v;
@@ -78,31 +121,59 @@
     let sim: Sim | null = null;
     let view: View | null = null;
     let create: (() => Sim) | null = null;
+    let history = new History();
     let running = false;
     let visible = true;
     let frame = 0;
     let last = 0;
     let owed = 0;
+    let plotted = 0;
     let shownAt = 0;
-    let track = 0;
+    let logged: unknown = null;
+    let pointer: number | null = null;
 
-    const options = () => Object.fromEntries(switches.map((s) => [s.dataset.option, s.checked])) as unknown as Options;
+    const options = () => ({ ...Object.fromEntries(switches.map((s) => [s.dataset.option, s.checked])), vacuum: Number(vacuum.value) }) as unknown as Options;
+
+    function drawPlots() {
+      const inks = { ink: color('--ink'), accent: color('--accent'), muted: color('--muted'), grid: color('--border'), paper: color('--bg'), font: getComputedStyle(root).fontFamily };
+      const [a, b] = [strip, joints].map((el) => el.parentElement!.clientWidth);
+      if (a) drawStrip(fitCanvas(strip, a, stripHeight), a, history, inks, pointer);
+      if (b) drawJoints(fitCanvas(joints, b, jointsHeight), b, sim?.jointLoad() ?? history.peaks, history.peaks, inks);
+    }
+
+    function drawLog() {
+      if (!sim || sim.log.at(-1) === logged) return;
+      logged = sim.log.at(-1);
+      log.replaceChildren(...sim.log.slice(-40).reverse().map((e) => {
+        const li = document.createElement('li');
+        const time = document.createElement('span');
+        time.textContent = `${Math.floor(e.time / 60)}:${String(Math.floor(e.time % 60)).padStart(2, '0')}`;
+        li.dataset.level = e.level;
+        li.append(time, e.text);
+        return li;
+      }));
+    }
 
     function draw(now = performance.now()) {
       if (!sim || !view || !stage.clientWidth) return;
-      view.showPlans = plans.checked;
+      for (const l of layers) view.layers[l.dataset.layer as Layer] = l.checked;
       view.follow = cameraMode.value === 'follow';
       view.look = document.documentElement.dataset.simLook === 'dither' ? 'dither' : 'film';
       view.day = document.documentElement.dataset.theme === 'light';
       view.render(sim, stage.clientWidth, stage.clientHeight);
-      track += 0.05 * (sim.trackingError() - track);
+      if (running && now - plotted > 60) {
+        plotted = now;
+        drawPlots();
+      }
       if (now - shownAt < 200) return; // slow enough to read
       shownAt = now;
+      out('rate', sim.delivered ? sim.boxesPerHour().toFixed(0) : '0');
       out('boxes', String(sim.delivered));
       out('misses', String(sim.misses));
-      out('track', `${(1000 * track).toFixed(0)} mm`);
-      out('located', `${(1000 * sim.localizationError()).toFixed(0)} mm`);
+      out('dropped', String(sim.dropped));
+      out('assisted', String(sim.assisted));
       if (status.textContent !== sim.status) status.textContent = sim.status;
+      drawLog();
     }
 
     function tick(now: number) {
@@ -113,6 +184,7 @@
         const stop = performance.now() + 14; // leave time to draw on slow devices
         while (owed >= 0.002 && performance.now() < stop) {
           sim.step();
+          history.add(sim);
           owed -= 0.002;
         }
       }
@@ -158,23 +230,40 @@
       running = on;
       runButton.textContent = on ? 'Pause' : 'Resume';
       last = performance.now();
+      drawPlots();
       schedule();
     }
 
     runButton.addEventListener('click', () => (sim ? setRunning(!running) : void start()));
     resetButton.addEventListener('click', () => {
-      if (!create) return;
+      if (!create || !view) return;
       sim?.delete();
       sim = create();
-      track = owed = shownAt = 0;
+      view.load(sim);
+      history = new History();
+      owed = shownAt = 0;
       setRunning(true);
     });
-    switches.forEach((s) => s.addEventListener('change', () => sim && Object.assign(sim.options, options())));
+    [...switches, vacuum].forEach((s) => s.addEventListener('change', () => sim && Object.assign(sim.options, options())));
+
+    if (!root.requestFullscreen) fullButton.hidden = true; // iPhones
+    fullButton.addEventListener('click', () => void (document.fullscreenElement ? document.exitFullscreen() : root.requestFullscreen()));
+    document.addEventListener('fullscreenchange', () => {
+      const on = document.fullscreenElement === root;
+      fullButton.textContent = on ? 'Exit full screen' : 'Full screen';
+      fullButton.setAttribute('aria-pressed', String(on));
+    });
+
+    strip.addEventListener('pointermove', (e) => { pointer = e.offsetX / strip.clientWidth; drawPlots(); });
+    strip.addEventListener('pointerleave', () => { pointer = null; drawPlots(); });
+    redrawOn(strip.parentElement!, drawPlots);
+    redrawOn(joints.parentElement!, drawPlots);
+    void document.fonts.ready.then(drawPlots);
     document.addEventListener('visibilitychange', () => { last = performance.now(); schedule(); });
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       last = performance.now();
       schedule();
-    }).observe(stage);
+    }).observe(root);
   });
 </script>

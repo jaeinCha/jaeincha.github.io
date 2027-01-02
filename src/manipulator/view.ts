@@ -4,12 +4,15 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { BELT, MARKERS, ROOM } from './model.ts';
+import { frames } from './kinematics.ts';
+import { JOINTS } from './robot.ts';
 import type { Warehouse } from './warehouse.ts';
 import { LookPass, type Look } from './look';
 
 const BOX = 6, CAPSULE = 3, CYLINDER = 5; // MuJoCo geom types
 const ORANGE = 0xff7a3d;
 const BLUE = 0x3d8bff;
+const GREEN = 0x5ce08a;
 
 /** A texture painted on a canvas. */
 function paint(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void) {
@@ -81,10 +84,14 @@ const marker = (id: number) => paint(96, 96, (c) => {
   for (let i = 0; i < 16; i++) if (((id * 2654435761 + 40503 * (id + 3)) >>> (i + 6)) & 1) c.fillRect(22 + (i % 4) * 13, 22 + (i >> 2) * 13, 13, 13);
 });
 
+export type Layer = 'plans' | 'camera' | 'spheres' | 'frames' | 'uncertainty';
+/** The position uncertainty is a few millimeters, so it's drawn larger. */
+export const UNCERTAINTY_SCALE = 20;
+
 export class WarehouseView {
   readonly camera: THREE.PerspectiveCamera;
   readonly controls: OrbitControls;
-  showPlans = true;
+  layers: Record<Layer, boolean> = { plans: true, camera: true, spheres: false, frames: false, uncertainty: false };
   follow = false;
   look: Look = 'film';
   /** Blue ink for the dithered look. */
@@ -98,6 +105,20 @@ export class WarehouseView {
   private planKey = '';
   private ghost: THREE.Mesh;
   private pose = new THREE.Matrix4();
+  private cloud = new THREE.Points(new THREE.BufferGeometry(), new THREE.PointsMaterial({ color: GREEN, size: 0.014, toneMapped: false }));
+  private found = new THREE.Group();
+  private outline = new THREE.LineBasicMaterial({ color: GREEN, depthTest: false, transparent: true, toneMapped: false });
+  private seen: unknown = null;
+  private spheres = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(1, 14, 10),
+    new THREE.MeshBasicMaterial({ color: 0xffffff, wireframe: true, transparent: true, opacity: 0.3, toneMapped: false }),
+    80,
+  );
+  private axes: THREE.AxesHelper[] = [];
+  private ellipse = new THREE.Mesh(
+    new THREE.CircleGeometry(1, 48),
+    new THREE.MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0.45, depthWrite: false, toneMapped: false }),
+  );
 
   constructor(canvas: HTMLCanvasElement, sim: Warehouse) {
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
@@ -134,7 +155,7 @@ export class WarehouseView {
     this.scene.add(sun, fill, new THREE.HemisphereLight(0xdfe9ff, 0x5a5550, 0.5));
 
     this.belt = beltTexture();
-    this.addModel(sim);
+    this.load(sim);
     this.addRoom();
 
     this.ghost = new THREE.Mesh(
@@ -142,7 +163,24 @@ export class WarehouseView {
       new THREE.MeshBasicMaterial({ color: BLUE, transparent: true, opacity: 0.22, depthWrite: false }),
     );
     this.overlay.renderOrder = 2;
-    this.scene.add(this.overlay, this.ghost);
+    this.axes = JOINTS.map(() => {
+      const a = new THREE.AxesHelper(0.22);
+      (a.material as THREE.LineBasicMaterial).depthTest = false;
+      a.matrixAutoUpdate = false;
+      return a;
+    });
+    this.spheres.frustumCulled = this.cloud.frustumCulled = false;
+    this.scene.add(this.overlay, this.ghost, this.cloud, this.found, this.spheres, this.ellipse, ...this.axes);
+  }
+
+  /** Shows another simulation, whose boxes may be other sizes. */
+  load(sim: Warehouse) {
+    for (const { mesh } of this.meshes) {
+      mesh.geometry.dispose();
+      this.scene.remove(mesh);
+    }
+    this.meshes = [];
+    this.addModel(sim);
   }
 
   private addModel(sim: Warehouse) {
@@ -216,7 +254,7 @@ export class WarehouseView {
 
   private drawPlans(sim: Warehouse) {
     const { basePath, tree, armPath, rawPath } = sim.view;
-    const key = this.showPlans ? [basePath.length, basePath[0], tree.length, armPath[0], armPath.at(-1)].join('|') : '';
+    const key = this.layers.plans ? [basePath.length, basePath[0], tree.length, armPath[0], armPath.at(-1)].join('|') : '';
     if (key === this.planKey) return;
     this.planKey = key;
     for (const child of [...this.overlay.children] as THREE.Mesh[]) {
@@ -224,7 +262,7 @@ export class WarehouseView {
       (child.material as THREE.Material).dispose();
       this.overlay.remove(child);
     }
-    if (!this.showPlans) return;
+    if (!this.layers.plans) return;
     const tube = (points: number[][], radius: number, color: number, opacity = 1, onTop = true) => {
       if (points.length < 2) return;
       const curve = new THREE.CatmullRomCurve3(points.map((p) => new THREE.Vector3(p[0], p[1], p[2])), false, 'centripetal');
@@ -238,6 +276,55 @@ export class WarehouseView {
     }
     tube(rawPath, 0.004, 0xffd166, 0.8);
     tube(armPath, 0.011, ORANGE);
+  }
+
+  private drawLayers(sim: Warehouse) {
+    // Camera points, and the boxes worked out from them.
+    this.cloud.visible = this.found.visible = this.layers.camera;
+    if (this.seen !== sim.detections) {
+      this.seen = sim.detections;
+      this.cloud.geometry.dispose();
+      this.cloud.geometry = new THREE.BufferGeometry().setFromPoints(sim.cloud.map((p) => new THREE.Vector3(...p)));
+      for (const child of [...this.found.children] as THREE.LineSegments[]) {
+        child.geometry.dispose();
+        this.found.remove(child);
+      }
+      for (const b of sim.detections) {
+        const edges = new THREE.EdgesGeometry(new THREE.BoxGeometry(2 * b.half[0], 2 * b.half[1], 2 * b.half[2]));
+        const line = new THREE.LineSegments(edges, this.outline);
+        line.position.set(...b.center);
+        line.rotation.z = b.yaw;
+        this.found.add(line);
+      }
+    }
+
+    this.spheres.visible = this.layers.spheres;
+    if (this.layers.spheres) {
+      const list = sim.collisionSpheres().slice(0, 80);
+      list.forEach(({ p, r }, i) => this.spheres.setMatrixAt(i, this.pose.makeScale(r, r, r).setPosition(...p)));
+      this.spheres.count = list.length;
+      this.spheres.instanceMatrix.needsUpdate = true;
+    }
+
+    const fs = this.layers.frames ? frames(sim.believed) : [];
+    this.axes.forEach((a, i) => {
+      a.visible = i >= 2 && this.layers.frames;
+      if (!a.visible) return;
+      const { p, R } = fs[i];
+      a.matrix.set(R[0], R[1], R[2], p[0], R[3], R[4], R[5], p[1], R[6], R[7], R[8], p[2], 0, 0, 0, 1);
+      a.matrixWorldNeedsUpdate = true;
+    });
+
+    this.ellipse.visible = this.layers.uncertainty;
+    if (this.layers.uncertainty) {
+      const [[a, b], [, c]] = sim.ekf.P;
+      const mid = (a + c) / 2;
+      const spread = Math.hypot((a - c) / 2, b);
+      const size = (v: number) => 3 * UNCERTAINTY_SCALE * Math.sqrt(Math.max(1e-10, v));
+      this.ellipse.scale.set(size(mid + spread), size(mid - spread), 1);
+      this.ellipse.rotation.z = Math.atan2(2 * b, a - c) / 2;
+      this.ellipse.position.set(sim.ekf.x[0], sim.ekf.x[1], 0.012);
+    }
   }
 
   /** Draws the current state. `width` and `height` are in CSS pixels. */
@@ -263,10 +350,11 @@ export class WarehouseView {
     }
     this.belt.offset.y = -((sim.time * BELT.speed * this.belt.repeat.y) / (BELT.to - BELT.from)) % 1;
     const [x, y, yaw] = sim.ekf.x;
-    this.ghost.visible = this.showPlans;
+    this.ghost.visible = this.layers.plans;
     this.ghost.position.set(x, y, 0.2);
     this.ghost.rotation.set(0, 0, yaw);
     this.drawPlans(sim);
+    this.drawLayers(sim);
     if (this.follow) {
       const move = new THREE.Vector3(x, y, 0.7).sub(this.controls.target).multiplyScalar(0.08);
       this.controls.target.add(move);

@@ -2,8 +2,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeRng } from '../portfolio/random.ts';
 import { BaseEKF } from './ekf.ts';
+import { safeAcceleration, suctionLoad } from './gripper.ts';
 import { armIK, frames, jacobian, levelPose, poseError, toolPose, transform, wholeBodyVelocity } from './kinematics.ts';
-import { ARCH, BOX_HALF, CONVEYOR, PALLET, RACK, ROOM } from './model.ts';
+import { ARCH, CONVEYOR, PALLET, RACK, ROOM, TYPICAL } from './model.ts';
 import { ArmScene, boxDistance, planBase, rrtConnect, shortcut } from './planning.ts';
 import { DOF, JOINTS, TOOL, TUCK } from './robot.ts';
 import { Trajectory, optimize, pathLength } from './trajectory.ts';
@@ -47,7 +48,7 @@ test('box distance has the right sign and gradient', () => {
   n.forEach((v, i) => close((boxDistance(o, p.map((x, k) => x + (k === i ? 1e-6 : 0)) as typeof p).d - d) / 1e-6, v, 1e-4));
 });
 
-const arch = new ArmScene([-1.775, -1.2, Math.PI], [CONVEYOR, ...ARCH, RACK], BOX_HALF);
+const arch = new ArmScene([-1.775, -1.2, Math.PI], [CONVEYOR, ...ARCH, RACK], TYPICAL.half);
 const under = armIK(arch.base, [0, -1.2, 2, -0.8, 0, 0], levelPose([-3.125, -1.2, 0.835], Math.PI))!;
 
 test('the proximity gradient matches finite differences', () => {
@@ -102,4 +103,18 @@ test('the EKF pulls a wrong position back to the truth', () => {
     for (const m of [[3, 0], [0, 3], [-3, -2]] as [number, number][]) ekf.correct(m, Math.hypot(...m), Math.atan2(m[1], m[0]), 0.02, 0.01);
   ekf.x.forEach((v) => close(v, 0, 1e-3));
   assert.ok(ekf.P[0][0] < 1e-3);
+});
+
+test('the safe acceleration uses exactly the allowed share of suction', () => {
+  const a = safeAcceleration(8, 0.16, 0.8, 0.85);
+  close(suctionLoad([0, 0, 8 * (9.81 + a)], 0.16, 0.8), 0.85, 1e-9);
+  assert.ok(safeAcceleration(13, 0.18, 0.3) < 0);
+});
+
+test('the quick collision check agrees with the exact one', () => {
+  const rng = makeRng(5);
+  for (let k = 0; k < 300; k++) {
+    const q = TUCK.map((v, i) => v + (rng.uniform() - 0.5) * (i < 3 ? 2.5 : 1));
+    assert.equal(arch.free(q), arch.clearance(q) > 0.015);
+  }
 });

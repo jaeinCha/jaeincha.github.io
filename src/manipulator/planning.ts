@@ -29,6 +29,13 @@ export function boxDistance(o: Obstacle, p: Vec3): { d: number; n: Vec3 } {
 
 const GAP = 0.015; // m, smallest allowed
 
+/** Quick check that a sphere can't be within `reach` of a box. */
+function farFrom(o: Obstacle, p: Vec3, reach: number): boolean {
+  const limit = Math.hypot(o.half[0], o.half[1], o.half[2]) + reach;
+  const dx = p[0] - o.center[0], dy = p[1] - o.center[1], dz = p[2] - o.center[2];
+  return dx * dx + dy * dy + dz * dz > limit * limit;
+}
+
 /** What the arm must avoid with the base parked, and what it's holding. */
 export class ArmScene {
   readonly base: number[];
@@ -58,7 +65,10 @@ export class ArmScene {
     for (const [joint, at, r] of this.spheres) {
       const p = transform(fs[joint], at);
       best = Math.min(best, p[2] - r);
-      for (const o of this.obstacles) best = Math.min(best, boxDistance(o, p).d - r);
+      for (const o of this.obstacles) {
+        if (enough > 0 && farFrom(o, p, r + enough)) continue;
+        best = Math.min(best, boxDistance(o, p).d - r);
+      }
       if (best < enough) return best;
     }
     return best;
@@ -90,6 +100,7 @@ export class ArmScene {
       };
       add(p[2] - r, [0, 0, 1]);
       for (const o of this.obstacles) {
+        if (farFrom(o, p, r + margin)) continue;
         const { d, n } = boxDistance(o, p);
         add(d - r, n);
       }

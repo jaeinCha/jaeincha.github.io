@@ -1,0 +1,78 @@
+{
+  "stacks": 20,
+  "boxes": 120,
+  "setups": {
+    "all": {
+      "delivered": 119,
+      "misses": 0,
+      "dropped": 0,
+      "assisted": 1,
+      "perHour": 101,
+      "track": 3,
+      "located": 4
+    },
+    "no-camera": {
+      "delivered": 113,
+      "misses": 7,
+      "dropped": 4,
+      "assisted": 7,
+      "perHour": 97,
+      "track": 3,
+      "located": 4
+    },
+    "no-dynamics": {
+      "delivered": 64,
+      "misses": 100,
+      "dropped": 23,
+      "assisted": 56,
+      "perHour": 56,
+      "track": 50,
+      "located": 4
+    },
+    "no-markers": {
+      "delivered": 118,
+      "misses": 0,
+      "dropped": 0,
+      "assisted": 2,
+      "perHour": 100,
+      "track": 2,
+      "located": 47
+    },
+    "no-optimizer": {
+      "delivered": 115,
+      "misses": 0,
+      "dropped": 1,
+      "assisted": 5,
+      "perHour": 92,
+      "track": 3,
+      "located": 4
+    },
+    "no-weighing": {
+      "delivered": 120,
+      "misses": 0,
+      "dropped": 0,
+      "assisted": 0,
+      "perHour": 105,
+      "track": 5,
+      "located": 4
+    },
+    "worn": {
+      "delivered": 87,
+      "misses": 0,
+      "dropped": 24,
+      "assisted": 33,
+      "perHour": 82,
+      "track": 3,
+      "located": 4
+    },
+    "worn-no-weighing": {
+      "delivered": 88,
+      "misses": 0,
+      "dropped": 32,
+      "assisted": 32,
+      "perHour": 89,
+      "track": 4,
+      "located": 4
+    }
+  }
+}

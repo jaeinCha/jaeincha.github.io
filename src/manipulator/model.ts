@@ -1,18 +1,48 @@
 /** Builds the MuJoCo model (MJCF) of the robot and the warehouse from robot.ts. */
 import { BASE_HALF, BASE_Z, JOINTS, TOOL, type Vec3 } from './robot.ts';
 import type { Obstacle } from './planning.ts';
+import type { Rng } from '../portfolio/random.ts';
 
 export const TIMESTEP = 0.002;
 export const ROOM = { x: 4, y: 3 };
-export const BOX_HALF: Vec3 = [0.175, 0.2, 0.135];
-export const BOX_MASS = 8; // kg
+/** What the robot assumes about a box before it looks or weighs. */
+export const TYPICAL = { half: [0.165, 0.175, 0.135] as Vec3, mass: 8 };
 const PALLET_TOP = 0.12;
 const STACK_X = 3.35;
+const TOWERS = [-0.22, 0.22];
+export const ROWS = 3;
 
-/** Boxes in the order they're picked: top row first. */
-export const BOXES: Vec3[] = [2, 1, 0].flatMap((row) =>
-  [-0.215, 0.215].map((y): Vec3 => [STACK_X, y, PALLET_TOP + BOX_HALF[2] + row * 2 * BOX_HALF[2]]),
-);
+export interface Box { half: Vec3; mass: number; /** Vacuum kept by this cardboard, 0 to 1. */ seal: number }
+
+/** Six boxes of different sizes, weights, and cardboard. */
+export function makeBoxes(rng: Rng): Box[] {
+  const between = (a: number, b: number) => a + rng.uniform() * (b - a);
+  return Array.from({ length: ROWS * TOWERS.length }, () => ({
+    half: [between(0.14, 0.18), between(0.15, 0.195), between(0.125, 0.145)],
+    mass: between(3, 13),
+    seal: between(0.6, 1),
+  }));
+}
+
+export interface Placed { p: Vec3; yaw: number }
+
+/** Stacks boxes in two towers, a little out of line. Box 0 and 1 are at the bottom. */
+export function stack(boxes: Box[], rng: Rng, order = boxes.map((_, i) => i)): Placed[] {
+  const tops = TOWERS.map(() => PALLET_TOP);
+  const out: Placed[] = [];
+  order.forEach((box, k) => {
+    const t = k % TOWERS.length;
+    const h = boxes[box].half[2];
+    const off = (r: number) => (2 * rng.uniform() - 1) * r;
+    out[box] = { p: [STACK_X + off(0.03), TOWERS[t] + off(0.008), tops[t] + h + 0.0005], yaw: off(0.05) };
+    tops[t] += 2 * h;
+  });
+  return out;
+}
+
+/** Where boxes would be if every one were typical and stacked perfectly, next to pick first. */
+export const plannedStack = (left: number): Placed[] =>
+  Array.from({ length: left }, (_, k) => ({ p: [STACK_X, TOWERS[k % 2], PALLET_TOP + TYPICAL.half[2] * (1 + 2 * Math.floor(k / 2))] as Vec3, yaw: 0 })).reverse();
 export const BELT = { x: -3.3, top: 0.55, half: 0.3, from: -2.6, to: 2.6, placeY: -1.2, speed: 0.35 };
 /** Fixed things to plan around. */
 export const PALLET: Obstacle = { center: [STACK_X, 0, PALLET_TOP / 2], half: [0.25, 0.5, PALLET_TOP / 2] };
@@ -45,10 +75,10 @@ const LINKS: Record<string, string> = {
   turret: `
     <geom name="turret" type="cylinder" pos="0 0 .05" size=".2 .06" mass="25" rgba="${DARK}"/>
     <geom name="column" type="box" pos="0 0 .2" size=".1 .09 .12" mass="15" rgba="${SHELL}"/>
-    <geom name="look_mast" type="cylinder" pos="-.1 .24 .52" size=".028 .47" rgba="${DARK}"/>
+    <geom name="look_mast" type="cylinder" pos="-.1 .24 .69" size=".028 .64" rgba="${DARK}"/>
     <geom name="look_mast_foot" type="box" pos="-.08 .17 .08" size=".05 .1 .03" rgba="${DARK}"/>
-    <geom name="look_camera" type="box" pos="-.07 .24 1.02" size=".045 .11 .035" rgba="${SHELL}"/>
-    <geom name="look_lens" type="box" pos="-.022 .24 1.02" size=".004 .085 .018" rgba="${BLUE}"/>`,
+    <geom name="look_camera" type="box" pos="-.07 .24 1.35" size=".045 .11 .035" rgba="${SHELL}"/>
+    <geom name="look_lens" type="box" pos="-.022 .24 1.35" size=".004 .085 .018" rgba="${BLUE}"/>`,
   shoulder: `
     <geom name="look_shoulder" type="cylinder" euler="90 0 0" size=".105 .115" rgba="${DARK}"/>
     <geom name="upper" type="capsule" fromto=".08 0 0 .67 0 0" size=".08" mass="14" rgba="${SHELL}"/>
@@ -80,9 +110,10 @@ function chain(i: number): string {
 
 const obstacle = (name: string, o: Obstacle, rgba: string) => `<geom name="${name}" class="fixed" type="box" pos="${v(o.center)}" size="${v(o.half)}" rgba="${rgba}"/>`;
 
-export function buildModel(): string {
-  const boxes = BOXES.map((p, i) => `<body name="box${i}" pos="${v(p)}"><freejoint/>
-    <geom name="box${i}" class="box" type="box" size="${v(BOX_HALF)}" mass="${BOX_MASS}" rgba=".78 .6 .4 1"/></body>`).join('\n');
+/** `placed` is where the boxes start. */
+export function buildModel(boxes: Box[], placed: Placed[]): string {
+  const bodies = boxes.map((box, i) => `<body name="box${i}" pos="${v(placed[i].p)}" euler="0 0 ${(placed[i].yaw * 180) / Math.PI}"><freejoint/>
+    <geom name="box${i}" class="box" type="box" size="${v(box.half)}" mass="${box.mass}" rgba=".78 .6 .4 1"/></body>`).join('\n');
   const shelf = (z: number) => `<geom name="look_shelf${z}" type="box" pos="0 0 ${z}" size=".3 .95 .02" rgba="${BLUE}"/>`;
   return `<mujoco model="warehouse mobile manipulator">
   <compiler angle="degree" autolimits="true"/>
@@ -100,9 +131,9 @@ export function buildModel(): string {
     ${obstacle('rack', RACK, '.75 .78 .82 .0')}
     ${[0.12, 0.55, 0.98, 1.38].map(shelf).join('')}
     ${chain(0)}
-    ${boxes}
+    ${bodies}
   </worldbody>
-  <equality>${BOXES.map((_, i) => `<weld name="grip${i}" body1="wrist_roll" body2="box${i}" active="false" solref=".006 1"/>`).join('')}</equality>
+  <equality>${boxes.map((_, i) => `<weld name="grip${i}" body1="wrist_roll" body2="box${i}" active="false" solref=".006 1"/>`).join('')}</equality>
   <actuator>${JOINTS.map((j) => `<motor name="${j.name}" joint="${j.name}" ctrlrange="${-j.maxForce} ${j.maxForce}"/>`).join('')}</actuator>
 </mujoco>`.replace(/(<geom name="look_)/g, '<geom contype="0" conaffinity="0" mass="0" name="look_');
 }

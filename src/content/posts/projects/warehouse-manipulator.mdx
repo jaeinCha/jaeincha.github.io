@@ -3,7 +3,7 @@ title: "Warehouse Mobile Manipulator in MuJoCo"
 date: 2026-12-29
 period: Dec 2026
 role: Personal project
-summary: "A robot on wheels that finds its way around a warehouse, picks boxes off a stack, and sets them on a conveyor. Motion planning, control, and state estimation written from scratch, running in your browser."
+summary: "A robot on wheels that finds its way around a warehouse, finds boxes with a depth camera, and moves them to a conveyor. Perception, motion planning, control, and state estimation written from scratch, running in your browser."
 type: project
 topics: [manipulation, motion-planning, control, estimation, simulation]
 picture: warehouse
@@ -30,29 +30,35 @@ references:
 
 import WarehouseDemo from '../../../components/portfolio/WarehouseDemo.astro';
 import SourceCode from '../../../components/SourceCode.astro';
+import RobotTrials from '../../../components/RobotTrials.astro';
 
 Moving boxes sounds simple until a robot has to do it. It has to know where it is,
-get to the stack without scraping a shelf, reach into tight spaces, and hold steady
-when 8 kg suddenly hangs off its arm. This project builds that whole chain for a
+get to the stack without scraping a shelf, work out where each box is, and hold on to
+one whose weight it only learns after lifting it. This project builds that whole chain for a
 mobile manipulator: a wheeled base with a six-joint arm and a suction gripper, the
 kind of robot that unloads trucks and moves boxes in warehouses.
 
 <WarehouseDemo />
 
-The physics is MuJoCo, compiled to WebAssembly. The planning, control, and
-estimation code doesn't use a robotics library, and the page runs the same code as
+The console shows what I'd want to see while debugging a real robot. Turn on the
+collision shapes, joint axes, or position uncertainty in the 3D view, and read the last
+minute of its task and errors below. To cause trouble, switch to the worn pump and turn
+off weighing.
+
+The physics is MuJoCo, compiled to WebAssembly. The perception, planning, control,
+and estimation code doesn't use a robotics library, and the page runs the same code as
 the tests.
 
 ## The job
 
-The robot takes six boxes from a pallet to a conveyor, one at a time. A rack blocks
+The robot takes six boxes from a pallet to a conveyor, one at a time. They differ in
+size, weigh from 3 to 13 kg, and are stacked a little crooked. A rack blocks
 the direct route, and a scanner arch over the conveyor leaves a narrow gap to reach
 through.
 
-![The robot pressing its suction gripper against the top box of a stack](/film/sim-pick.jpg)
-
 ```mermaid
-flowchart LR
+flowchart TB
+  CAM["Where are the boxes?<br/>Depth camera"] --> RRT
   EKF["Where am I?<br/>EKF"] --> BASE["Base path<br/>A*"]
   EKF --> CTRL
   BASE --> TIME["Timing<br/>speed and acceleration limits"]
@@ -62,9 +68,20 @@ flowchart LR
   CTRL --> SIM["MuJoCo"] --> EKF
 ```
 
-## Five parts
+## Seven parts
 
-### 1. Kinematics: base and arm together
+### 1. Perception: boxes from a depth camera
+
+A camera on the mast measures distances with some noise. For each box, the robot
+looks for the vertical plane that the most points agree on (RANSAC), then fits a line
+to those points from above to get the box's angle. The edges of the front and top give its
+size. The green points and outlines in the demo are what the robot found.
+
+![The robot lifting a box. Green points and outlines mark the other boxes it found](/film/sim-pick.jpg)
+
+<SourceCode dir="manipulator" file="perception.ts" region="fit" />
+
+### 2. Kinematics: base and arm together
 
 The robot has nine joints, counting the base's three, but a gripper pose only needs
 six numbers. The three left over are useful. When the gripper moves in a straight
@@ -83,7 +100,7 @@ solution calm near singular poses.
 
 <SourceCode dir="manipulator" file="kinematics.ts" region="ik" />
 
-### 2. Motion planning: RRT-Connect and A*
+### 3. Motion planning: RRT-Connect and A*
 
 Folded for driving, the arm can't go straight to the conveyor: the box would hit
 the scanner. RRT-Connect grows one tree of safe poses from the start and one from the goal
@@ -95,7 +112,7 @@ LiveLab post, then rounds the corners as much as the space allows.
 
 <SourceCode dir="manipulator" file="planning.ts" region="rrt" />
 
-### 3. Trajectory optimization
+### 4. Trajectory optimization
 
 RRT paths are safe but jagged. In the demo, the thin yellow line is the planner's path
 and the orange one is what the robot follows. The optimizer shortens the path, pushes it away
@@ -106,7 +123,7 @@ timed to respect each joint's speed and acceleration limits.
 
 <SourceCode dir="manipulator" file="trajectory.ts" region="optimize" />
 
-### 4. Control: computed torque
+### 5. Control: computed torque
 
 The controller uses the robot's equations of motion to work out the torque that gives
 the acceleration it wants:
@@ -122,7 +139,7 @@ there's already an error.
 
 <SourceCode dir="manipulator" file="warehouse.ts" region="control" />
 
-### 5. State estimation: an extended Kalman filter
+### 6. State estimation: an extended Kalman filter
 
 The wheels slip by 1 to 2%, so counting their turns slowly goes wrong. The filter
 predicts from the wheels, then corrects with the range and bearing to markers on the
@@ -131,33 +148,46 @@ markers, it drifts away from the real robot.
 
 <SourceCode dir="manipulator" file="ekf.ts" region="correct" />
 
+### 7. Handling: weigh the box, then decide how fast to go
+
+After a small lift, the robot compares its joint torques with what its own motion
+needs. Whatever is left over comes from the box, which gives its weight.
+
+<SourceCode dir="manipulator" file="warehouse.ts" region="weigh" />
+
+Weight and the quality of the seal then set how hard the robot can accelerate before
+the suction cup slips or peels. If even a gentle move is too much, it puts the box
+back and asks for help. It also looks again after a missed grab, and stops when it drops a box.
+
+<SourceCode dir="manipulator" file="gripper.ts" region="suction" />
+
 ## What each part is worth
 
-I turned off one part at a time and ran the job three times each, with a limit of 250
-simulated seconds.
+I ran the robot on the same 20 random stacks with everything on, and again with one part
+off at a time.
 
-| Setup | Boxes | Missed grabs | Time | Mean gripper error | Mean position error |
-|---|---|---|---|---|---|
-| Everything on | 6 of 6 | 0 | 194 s | 3 mm | 4 mm |
-| No path optimization | 6 of 6 | 0 | 210–213 s | 3 mm | 4 mm |
-| No wall markers | 6 of 6 | 0 | 195 s | 2 mm | 63 mm |
-| No dynamics model | 4 of 6 | 12 | over 250 s | 53 mm | 4 mm |
+<RobotTrials />
 
-- **The dynamics model matters most.** Without it, the arm sags several centimeters
-  and misses boxes.
-- **Optimization mostly saves time.** For the reach under the scanner, the
-  planner's path takes about 4 to 5 seconds and the optimized one takes 1.6.
-- **Drift is quiet.** Without markers the robot still finishes, because the gripper pad and the boxes
-  forgive a few centimeters. But nothing corrects the error, so tighter
-  tolerances would turn it into missed grabs.
+- **The dynamics model matters most.** Without it, the arm sags about 5 cm and the robot
+  misses or drops many boxes.
+- **The camera matters when stacks are crooked.** Without it, the robot assumes a neat
+  stack of average boxes. That often works, because the gripper pad forgives a few
+  centimeters, but it causes misses and drops.
+- **Drift is quiet.** Without markers, the position error grows to about 5 cm with
+  little effect on deliveries. Tighter tolerances would turn it into missed grabs.
+- **Weighing only helps when suction is weak.** With a healthy pump it just makes the
+  robot slower. With a worn pump there are fewer drops, but no more deliveries: the
+  robot has to lift a box to weigh it, and that first lift is where most of the remaining drops
+  happen. None happen while it carries a box it has weighed.
 
 ## What's simplified
 
 - The base slides in any direction like a robot on omnidirectional wheels. The wheels themselves
   aren't simulated.
-- Suction is a rigid connection that switches on when the pad touches a box, so a box can't
-  slip off.
-- The robot knows where the boxes are. A real one would need to see them.
-- The controller uses exact masses. A real robot would have to estimate them.
+- The simulator tells the robot which camera pixels belong to which box. A real robot would
+  need a trained segmentation network for that. Everything after it works from noisy depth.
+- Suction is a simple force limit. Each box has a seal quality that the gripper can measure.
+- The robot knows its own masses exactly. Only the box's weight is estimated.
+- "Needs a person" means the box disappears after six seconds.
 
 The robot is my own simple design. It isn't a model of any company's robot.

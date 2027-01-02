@@ -10,3 +10,8 @@ test('without the dynamics model, tracking is much worse', () => {
 test('without wall markers, the position estimate drifts', () => {
   assert.ok(run({ useMarkers: false }, 60).located > 0.02);
 });
+
+test('without the camera, the robot misses boxes that are out of line', () => {
+  const r = run({ useCamera: false }, 120);
+  assert.ok(r.delivered < 4 || r.misses > 0, `delivered ${r.delivered}, missed ${r.misses}`);
+});

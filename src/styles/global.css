@@ -752,8 +752,37 @@ span.skill i { background: none; border: 1px solid currentColor; }
 .wh-stage canvas { touch-action: pan-y; cursor: grab; }
 .wh-stage canvas:active { cursor: grabbing; }
 .wh-stage [hidden] { display: none; }
-.wh-switches { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
-.wh-stats { flex-wrap: wrap; }
+/* The console: one column in a post, two when there's room (full screen). */
+.wh { container-type: inline-size; }
+.wh-main, .wh-side { display: flex; flex-direction: column; gap: 0.75rem; min-width: 0; }
+.wh-side { gap: 1.25rem; margin-top: 0.5rem; }
+.wh .lab-toolbar { justify-content: space-between; }
+.wh-switches, .wh-parts { display: flex; flex-wrap: wrap; gap: 0.4rem 1.25rem; }
+.wh-key { width: 14px; height: 5px; outline: 1px solid var(--border-strong); }
+.wh-strip { margin-top: 0.5rem; cursor: crosshair; touch-action: pan-y; }
+.wh-stats { flex-wrap: wrap; gap: 0.75rem 1.5rem; }
+.wh-panel { min-width: 0; padding-top: 0.9rem; border-top: 1px solid var(--border); }
+.livelab-embed .wh-panel h3 { margin: 0 0 0.6rem; font: 500 16px/24px var(--font-body); }
+.livelab-embed .wh-log { margin: 0; padding: 0; list-style: none; height: 144px; overflow-y: auto; font-size: 16px; line-height: 24px; }
+.livelab-embed .wh-log li { margin: 0; display: flex; gap: 12px; }
+.wh-log li span { flex: none; width: 40px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.wh-log [data-level='warning'] { text-decoration: underline dotted; text-underline-offset: 5px; }
+.wh-log [data-level='problem'] { background: var(--ink); color: var(--bg); }
+.wh-log [data-level='problem'] span { color: var(--bg); }
+.wh:fullscreen { padding: 20px 28px; overflow-y: auto; background: var(--bg); }
+@container (max-width: 619px) {
+  .livelab-embed .wh-log { height: 96px; }
+}
+@container (min-width: 620px) {
+  .wh-side { display: grid; grid-template-columns: 1fr 1fr; }
+  .wh-side > .wh-stats, .wh-side > :last-child { grid-column: 1 / -1; }
+}
+@media (min-width: 1100px) {
+  .wh:fullscreen { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 12px 36px; align-content: start; }
+  .wh:fullscreen .wh-stage { aspect-ratio: auto; height: calc(100vh - 505px); min-height: 320px; }
+  .wh:fullscreen .wh-side { display: flex; margin: 0; }
+  .wh:fullscreen .wh-hint { grid-column: 1 / -1; }
+}
 @media (max-width: 640px) { .wh-stage { aspect-ratio: 1; } }
 
 /* MOMO's screen keeps the robot's own colors. */

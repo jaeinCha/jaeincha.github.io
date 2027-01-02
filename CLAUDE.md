@@ -55,6 +55,7 @@ npm run dev        # http://localhost:4321, shows drafts and "link needed" hints
 npm run build      # astro build + pagefind index; fails on invalid content
 npm run preview    # serve the build; needed to test search
 npm run check      # astro check (types)
+npm run robot-trials   # ~15 min; rerun after changing the warehouse robot's behavior
 npm run test:livelab   # demos vs. algorithms/ cases and learning/ policies and physics
 npm run add-book <isbn> [-- --name file-name]   # create a book entry from Open Library
 npm run pdf-cover [book-name]   # cover from page 1 of a book's pdf: (one-time; commit the jpg)

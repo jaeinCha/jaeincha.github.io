@@ -12,10 +12,10 @@ test('our kinematics match MuJoCo', () => {
   w.delete();
 });
 
-test('delivers all six boxes', () => {
-  const r = run({}, 230);
+test('delivers six boxes of different sizes and weights', () => {
+  const r = run({}, 260);
   assert.equal(r.delivered, 6);
-  assert.equal(r.misses, 0);
+  assert.equal(r.dropped, 0);
   assert.ok(r.track < 0.04, `tracking error ${r.track}`);
   assert.ok(r.located < 0.01, `mean localization error ${r.located}`);
 });

@@ -172,6 +172,11 @@ Decided in November 2026, before phase 3.
 - **The warehouse robot's code lives in this repo** (`src/manipulator/`), not a
   submodule: it's TypeScript, so the browser and the tests run the same code.
   three.js and MuJoCo only load when a visitor starts the simulation.
+- **The robot demo is laid out like an engineer's console** (January 2027): 3D
+  layers, a minute of plots on one time axis, joint torques, and an event log.
+  It uses the site's ink, demo blue, and dot patterns, not a separate dashboard theme.
+- **The post's results table is generated** by `npm run robot-trials`
+  (20 random stacks per setup) into `src/data/robot-trials.json`.
 
 ## Citations
 

@@ -1,0 +1,41 @@
+---
+/** Results from `npm run robot-trials` (src/data/robot-trials.json): the warehouse robot with one part off at a time. */
+import data from '../data/robot-trials.json';
+
+const ROWS: [keyof typeof data.setups, string][] = [
+  ['all', 'Everything on'],
+  ['no-optimizer', 'No path optimization'],
+  ['no-markers', 'No wall markers'],
+  ['no-dynamics', 'No dynamics model'],
+  ['no-camera', 'No camera'],
+  ['no-weighing', 'No weighing'],
+  ['worn', 'Worn pump'],
+  ['worn-no-weighing', 'Worn pump, no weighing'],
+];
+---
+
+<div class="transfer-table" role="region" aria-label="Results by setup" tabindex="0">
+  <table>
+    <thead>
+      <tr>
+        <th scope="col">Setup</th><th scope="col">Delivered</th><th scope="col">Missed grabs</th><th scope="col">Dropped</th>
+        <th scope="col">Needed a person</th><th scope="col">Boxes per hour</th><th scope="col">Gripper error</th><th scope="col">Position error</th>
+      </tr>
+    </thead>
+    <tbody>
+      {ROWS.map(([key, label]) => {
+        const r = data.setups[key];
+        return (
+          <tr>
+            <th scope="row">{label}</th><td>{r.delivered}</td><td>{r.misses}</td><td>{r.dropped}</td>
+            <td>{r.assisted}</td><td>{r.perHour}</td><td>{r.track} mm</td><td>{r.located} mm</td>
+          </tr>
+        );
+      })}
+    </tbody>
+  </table>
+</div>
+<p class="muted">
+  {data.stacks} random stacks of six boxes per setup, {data.boxes} boxes in total. Errors are averages over the whole run.
+  A worn pump has 60% of the normal suction.
+</p>

@@ -10,6 +10,7 @@
     "check": "astro check",
     "add-book": "node scripts/add-book.mjs",
     "pdf-cover": "node scripts/pdf-cover.mjs",
+    "robot-trials": "node --experimental-strip-types --no-warnings scripts/robot-trials.ts",
     "test:livelab": "node --experimental-strip-types --no-warnings --test src/livelab/*.test.ts src/portfolio/*.test.ts src/manipulator/*.test.ts"
   },
   "dependencies": {
