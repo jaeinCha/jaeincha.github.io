@@ -43,6 +43,7 @@ const customIcon = publicFileExists(FILES.icon);
     <script is:inline>
       // Apply the saved choices before the page paints, so there's no flash.
       try {
+        if (localStorage.getItem('theme') === 'light') document.documentElement.dataset.theme = 'light';
         if (localStorage.getItem('ink') === 'blue') document.documentElement.dataset.ink = 'blue';
         if (localStorage.getItem('sim-look') === 'dither') document.documentElement.dataset.simLook = 'dither';
       } catch {}

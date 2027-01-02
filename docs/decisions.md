@@ -53,8 +53,12 @@ Decided December 2026. This replaces the look described in the next section.
 - **Film camera, retro, 1-bit dithering** (Obra Dinn style). Main references:
   teenage.engineering, rapponworks.com, minervahumanoids.com, and Anthropic's
   Opus 5.6 and Sonnet 5.6 page.
-- **Black and white by default, with a Blue switch.** This replaces the light/dark
-  toggle. The background is black in both.
+- **Dark and black and white by default, with Light and Blue switches** (light mode
+  added January 2027). Pictures are night scenes in dark mode and daylight in light
+  mode. Date stamps are black in both.
+- **Demos, charts, and diagrams are blue in every mode**, with sky blue, orange, and
+  sand where one color isn't enough. Code uses VS Code's Dark+ and Light+ colors.
+- **On phones, the home shelf shows only spines** and scrolls sideways.
 - **Drawn pictures are dithered; real photos and book covers get film color and
   grain only**, so they stay readable. MuJoCo views use the film look, with a
   "Dithered view" switch at the top left of the page.

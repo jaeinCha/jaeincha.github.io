@@ -84,7 +84,7 @@
     function draw() {
       if (!root.clientWidth) return;
       const accent = color('--accent');
-      const mark = color('--pf-mark');
+      const mark = color('--pf-warn');
       const minute = (i: number) => (i * run.sampleDt) / 60;
       {
         const { ctx, X, Y } = chart('flux', 120, 'Heat reaching the robot, one mission (kW/m²)', 8, [0, 4, 8], -3);

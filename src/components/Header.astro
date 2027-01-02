@@ -1,5 +1,5 @@
 ---
-/** The logo, menu, and Blue switch: a fixed rail on wide screens, a top bar on small ones. */
+/** The logo, menu, and the Light and Blue switches: a fixed rail on wide screens, a top bar on small ones. */
 import logo64 from '../assets/logo-64.svg?raw';
 import logo52 from '../assets/logo-52.svg?raw';
 import wire from '../assets/logo-wire.svg?raw';
@@ -31,23 +31,30 @@ const section = Astro.props.section ?? MENU.find((m) => m.paths.some((p) => path
       <a href={m.href} class:list={{ 'is-current': m.label === section }} aria-current={path === m.href ? 'page' : undefined}>{m.label}</a>
     ))}
   </nav>
-  <button type="button" class="switch" data-ink-switch aria-pressed="false"><span class="switch-box"></span>Blue</button>
+  <div class="switches">
+    <button type="button" class="switch" data-switch="theme" aria-pressed="false"><span class="switch-box"></span>Light</button>
+    <button type="button" class="switch" data-switch="ink" aria-pressed="false"><span class="switch-box"></span>Blue</button>
+  </div>
 </header>
 
 <script>
   const root = document.documentElement;
 
-  const ink = document.querySelector<HTMLButtonElement>('[data-ink-switch]')!;
-  const isBlue = () => root.dataset.ink === 'blue';
-  ink.setAttribute('aria-pressed', String(isBlue()));
-  ink.addEventListener('click', () => {
-    const blue = !isBlue();
-    if (blue) root.dataset.ink = 'blue';
-    else delete root.dataset.ink;
-    ink.setAttribute('aria-pressed', String(blue));
-    try { localStorage.setItem('ink', blue ? 'blue' : 'bw'); } catch {}
-    // Canvas demos redraw in the new color.
-    window.dispatchEvent(new CustomEvent('themechange', { detail: 'dark' }));
+  // Each switch sets a data attribute on <html>: [off, on].
+  const VALUES = { theme: ['dark', 'light'], ink: ['bw', 'blue'] } as const;
+  document.querySelectorAll<HTMLButtonElement>('[data-switch]').forEach((button) => {
+    const key = button.dataset.switch as keyof typeof VALUES;
+    const [off, on] = VALUES[key];
+    const isOn = () => root.dataset[key] === on;
+    button.setAttribute('aria-pressed', String(isOn()));
+    button.addEventListener('click', () => {
+      const value = isOn() ? off : on;
+      root.dataset[key] = value;
+      button.setAttribute('aria-pressed', String(isOn()));
+      try { localStorage.setItem(key, value); } catch {}
+      // Canvas demos and diagrams redraw in the new colors.
+      window.dispatchEvent(new CustomEvent('themechange'));
+    });
   });
 
   const rail = document.querySelector<HTMLElement>('.rail')!;

@@ -6,6 +6,7 @@
 export function moveBooks(shelf: HTMLElement) {
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const spines = shelf.classList.contains('spines');
+  const narrow = matchMedia('(max-width: 640px)'); // spines stay spines on phones
   const caption = spines ? shelf.parentElement?.querySelector<HTMLElement>('.shelf-caption') : null;
   const px = (el: HTMLElement, name: string) => parseFloat(el.style.getPropertyValue(name));
 
@@ -60,6 +61,7 @@ export function moveBooks(shelf: HTMLElement) {
   };
 
   function pull(book: Moving) {
+    if (spines && narrow.matches) return;
     for (const b of books) b.goal = b === book ? { ...b.goal, out: 1 } : { out: 0, x: 0, y: 0 };
     if (caption) {
       caption.querySelector('[data-title]')!.textContent = book.el.dataset.title!;
@@ -89,13 +91,17 @@ export function moveBooks(shelf: HTMLElement) {
     b.el.addEventListener('blur', rest);
     b.el.addEventListener('click', (e) => {
       // On touch screens, the first tap turns a spine to its cover and the second opens the book.
-      if (spines && (e as PointerEvent).pointerType === 'touch' && !wasOut) {
+      if (spines && (e as PointerEvent).pointerType === 'touch' && !wasOut && !narrow.matches) {
         e.preventDefault();
         pull(b);
       }
     });
   }
 
-  if (spines) books[0].now.out = books[0].goal.out = 1;
-  draw();
+  const settle = () => {
+    if (spines) books.forEach((b, i) => (b.now.out = b.goal.out = i === 0 && !narrow.matches ? 1 : 0));
+    draw();
+  };
+  narrow.addEventListener('change', settle);
+  settle();
 }

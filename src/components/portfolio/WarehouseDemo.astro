@@ -26,8 +26,8 @@
       <div data-poster>
         <img class="wh-film" src="/film/sim-overview.jpg" alt="" loading="lazy" />
         <span class="wh-dots">
-          <img class="dither ink-bw" src="/images/dither/sim-overview-bw.png" alt="" loading="lazy" />
-          <img class="dither ink-blue" src="/images/dither/sim-overview-blue.png" alt="" loading="lazy" />
+          <img class="dither" data-theme-only="dark" src="/images/dither/sim-overview-blue.png" alt="" loading="lazy" />
+          <img class="dither" data-theme-only="light" src="/images/dither/sim-overview-blue-day.png" alt="" loading="lazy" />
         </span>
       </div>
     </div>
@@ -93,7 +93,7 @@
       view.showPlans = plans.checked;
       view.follow = cameraMode.value === 'follow';
       view.look = document.documentElement.dataset.simLook === 'dither' ? 'dither' : 'film';
-      view.blue = document.documentElement.dataset.ink === 'blue';
+      view.day = document.documentElement.dataset.theme === 'light';
       view.render(sim, stage.clientWidth, stage.clientHeight);
       track += 0.05 * (sim.trackingError() - track);
       if (now - shownAt < 200) return; // slow enough to read

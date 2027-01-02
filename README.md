@@ -318,7 +318,8 @@ such as **Work**.
 
 Drawn pictures are 1-bit dithered PNGs in `public/images/dither/`, named
 `<name>-<size>-<ink>.png`: `card` is 372×248, `wide` is 568×320, and `hero` is
-1160×560, each in `bw` and `blue`. A post uses one with `picture: <name>`. They're
+1160×560. Each comes in `bw` and `blue` at night, for dark mode, and `bw-day` and
+`blue-day` in daylight, for light mode. A post uses one with `picture: <name>`. They're
 shown pixel for pixel, so export them at exactly these sizes.
 
 Book covers and the profile photo get film color and grain when the site builds.

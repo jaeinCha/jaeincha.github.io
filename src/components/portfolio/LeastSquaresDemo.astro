@@ -39,7 +39,7 @@
       const ctx = fitCanvas(canvas, width, H * scale);
       const X = (x: number) => x * scale;
       const Y = (y: number) => (H - y) * scale;
-      const mark = color('--pf-mark');
+      const mark = color('--pf-warn');
       ctx.fillStyle = color('--lab-free');
       ctx.fillRect(0, 0, width, H * scale);
       ctx.strokeStyle = color('--border');

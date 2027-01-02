@@ -25,21 +25,18 @@ export function fitCanvas(canvas: HTMLCanvasElement, width: number, height: numb
   return ctx;
 }
 
-/**
- * A fill made of 2-pixel square dots: 'open' fills a quarter of the area,
- * 'closed' is an even checkerboard.
- */
-export function dots(ctx: CanvasRenderingContext2D, color: string, density: 'open' | 'closed') {
+/** A fill made of 2-pixel square dots in a checkerboard. */
+export function dots(ctx: CanvasRenderingContext2D, color: string) {
   const tile = document.createElement('canvas');
   tile.width = tile.height = 4;
   const t = tile.getContext('2d')!;
   t.fillStyle = color;
   t.fillRect(2, 0, 2, 2);
-  if (density === 'closed') t.fillRect(0, 2, 2, 2);
+  t.fillRect(0, 2, 2, 2);
   return ctx.createPattern(tile, 'repeat')!;
 }
 
-/** Redraws when the element's width or the Blue switch changes. */
+/** Redraws when the element's width or the theme changes. */
 export function redrawOn(element: HTMLElement, draw: () => void) {
   let width = 0;
   new ResizeObserver(() => {

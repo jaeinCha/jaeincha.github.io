@@ -1,7 +1,7 @@
 /**
  * The logo intro on the home page, 5 seconds. The two halves of the nut draw
  * themselves, show changing robot scenes while they slide together, fill with
- * white, and fly to the logo's place as the page appears dot by dot.
+ * ink, and fly to the logo's place as the page appears dot by dot.
  * Everything is drawn on a coarse grid, so each frame is true 1-bit.
  */
 type Point = [number, number];
@@ -22,7 +22,9 @@ const CUTS = [
 /** What to center in each scene, in dots. */
 const FOCUS: Record<string, number> = { rover: 415, humanoid: 405, manipulator: 420, team: 235 };
 const HORIZON = 167;
-const INK = [245, 245, 242] as const;
+type Color = readonly [number, number, number];
+const BLACK: Color = [0, 0, 0];
+const PAPER: Color = [245, 245, 242];
 
 // The logo's outline, in the same units as src/assets/logo-64.svg.
 const arc = (a: number, b: number, n = 60) =>
@@ -112,7 +114,7 @@ async function loadScene(src: string) {
 export async function playIntro(target: SVGSVGElement, scenes: Record<string, string>) {
   const pics: Record<string, Awaited<ReturnType<typeof loadScene>>> = {};
   const loading = Promise.all(
-    // A scene that fails to load just stays black.
+    // A scene that fails to load just stays empty.
     Object.entries(scenes).map(([name, src]) => loadScene(src).then((p) => (pics[name] = p), () => undefined)),
   );
 
@@ -128,6 +130,7 @@ export async function playIntro(target: SVGSVGElement, scenes: Record<string, st
   document.body.append(root);
   target.style.visibility = 'hidden';
 
+  const [INK, BG] = document.documentElement.dataset.theme === 'dark' ? [PAPER, BLACK] : [BLACK, PAPER];
   let W = 0, H = 0, D = 2; // size in dots, and pixels per dot
   let k = 1, cx = 0, cy = 0; // the logo's scale and center
   let buffer: ImageData;
@@ -161,11 +164,13 @@ export async function playIntro(target: SVGSVGElement, scenes: Record<string, st
   let flyer: SVGSVGElement | null = null;
 
   function render(t: number) {
-    // Black, then it dissolves dot by dot to show the page.
+    // The page color, then it dissolves dot by dot to show the page.
     const gone = span(t, T.drain, T.land);
     for (let y = 0, i = 0; y < H; y++) {
       for (let x = 0; x < W; x++, i += 4) {
-        buffer.data[i] = buffer.data[i + 1] = buffer.data[i + 2] = 0;
+        buffer.data[i] = BG[0];
+        buffer.data[i + 1] = BG[1];
+        buffer.data[i + 2] = BG[2];
         buffer.data[i + 3] = gone > threshold(x, y) ? 0 : 255;
       }
     }

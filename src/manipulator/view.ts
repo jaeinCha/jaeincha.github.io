@@ -88,7 +88,7 @@ export class WarehouseView {
   follow = false;
   look: Look = 'film';
   /** Blue ink for the dithered look. */
-  blue = false;
+  day = false;
   private lookPass = new LookPass();
   private renderer: THREE.WebGLRenderer;
   private scene = new THREE.Scene();
@@ -274,7 +274,7 @@ export class WarehouseView {
     }
     this.controls.update();
     this.renderer.render(this.scene, this.camera);
-    this.lookPass.render(this.renderer, this.look, this.blue);
+    this.lookPass.render(this.renderer, this.look, this.day);
   }
 
   dispose() {

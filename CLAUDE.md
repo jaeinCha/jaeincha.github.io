@@ -64,7 +64,7 @@ Before reporting any change as done: `npm run build`, `npm run check`, and
 `npm run test:livelab` must pass with 0 errors. For changes in
 `algorithms/` (the robotics-algorithms repo), run `pytest` and the CMake/ctest
 build from that folder too. For visual changes, look at the page in a browser
-(dev server) at desktop and phone widths, in black and white and in blue.
+(dev server) at desktop and phone widths, in dark and light mode, and with the Blue switch.
 
 ## Where things live
 
@@ -167,8 +167,10 @@ a book's `finished` is before `started`; a YAML key is malformed.
   or other personal assets. Write copy fresh.
 - Do not take design cues from ropiens.tistory.com or robotics-study.github.io;
   Jaein referenced them for content only.
-- Current look: film camera, retro, 1-bit dithering. Black background always;
-  off-white ink by default, blue (`data-ink="blue"`) with the Blue switch. See
+- Current look: film camera, retro, 1-bit dithering. Dark by default
+  (`data-theme`), light with the Light switch; black-and-white ink by default, blue
+  (`data-ink="blue"`) with the Blue switch. Pictures are night scenes in dark mode and
+  daylight in light mode. Demos, charts, and diagrams are blue in every mode. See
   "Visual redesign" in `docs/decisions.md`.
 - Drawn pictures are dithered and never scaled (scaling breaks the dots). Real
   photos and book covers get the film look only, never dots.
@@ -257,5 +259,5 @@ a book's `finished` is before `started`; a YAML key is malformed.
   build with a message; the deploy workflow checks out submodules.
 - Series banners say "Part N in <series>", not "Part N of M", because LiveLab
   series can have gaps while parts are written out of order.
-- The Blue switch is applied before paint by an inline script in `BaseLayout.astro`
-  and emits a `themechange` event, which canvas demos use to redraw.
+- The Light and Blue switches are applied before paint by an inline script in `BaseLayout.astro`
+  and emit a `themechange` event, which canvas demos and diagrams use to redraw.

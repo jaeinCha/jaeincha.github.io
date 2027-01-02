@@ -167,6 +167,8 @@ classes, paper reading, research projects, and books.
   - [ ] Reconsider a site-wide search later. For now, search stays on the Posts
         and Bookshelf pages.
   - [x] Build the interactive skill map.
+  - [x] Light mode with daylight pictures, blue demos, and VS Code colors for code.
+  - [ ] Update the demo color theme later. Orange is the extra color for now.
   - [x] Build the design in Astro.
   - [x] Skill map dots, book thickness from page count, and home page books ordered by
         start date (newest on the left).

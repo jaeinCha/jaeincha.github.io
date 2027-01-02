@@ -193,15 +193,18 @@ const presets = Object.entries(caseFiles)
       const c = colors();
       const { rows, cols, blocked } = map;
       const s = cellSize;
-      const open = dots(ctx, c.open, 'open');
-      const closed = dots(ctx, c.closed, 'closed');
+      const open = dots(ctx, c.open);
       ctx.fillStyle = c.grid;
       ctx.fillRect(0, 0, cols * s, rows * s);
       for (let i = 0; i < rows * cols; i++) {
         const x = (i % cols) * s;
         const y = Math.floor(i / cols) * s;
-        ctx.fillStyle = blocked[i] ? c.wall : cellState[i] === 2 ? closed : cellState[i] === 1 ? open : c.free;
+        ctx.fillStyle = blocked[i] ? c.wall : cellState[i] === 2 ? c.closed : c.free;
         ctx.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+        if (cellState[i] === 1 && !blocked[i]) {
+          ctx.fillStyle = open;
+          ctx.fillRect(x + 0.5, y + 0.5, s - 1, s - 1);
+        }
       }
       if (path.length > 1) {
         ctx.lineCap = 'round';
@@ -213,7 +216,7 @@ const presets = Object.entries(caseFiles)
           if (k === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         });
-        // A black edge keeps the path clear of the dots.
+        // An edge in the page color keeps the path clear of the cells.
         ctx.strokeStyle = c.free;
         ctx.lineWidth = Math.max(2, s / 5) + 5;
         ctx.stroke();

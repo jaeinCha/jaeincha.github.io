@@ -40,7 +40,7 @@ const dev = import.meta.env.DEV;
       'data-input-position': 'top',
       'data-lang': 'en',
       'data-loading': 'lazy',
-      'data-theme': 'dark',
+      'data-theme': document.documentElement.dataset.theme!,
     };
     Object.entries(attrs).forEach(([k, v]) => s.setAttribute(k, v));
     mount.append(s);

@@ -50,8 +50,7 @@ const SCENES = [
   <a class="hero" href="/portfolio/" aria-label="Open the portfolio" data-hero>
     {SCENES.map((s, i) => (
       <span class:list={['hero-scene', { 'is-on': i === 0 }]} data-key={s.key} data-label={s.label}>
-        <img class="dither ink-bw" src={s.bw} width={s.width} height={s.height} alt="" loading="lazy" />
-        <img class="dither ink-blue" src={s.blue} width={s.width} height={s.height} alt="" loading="lazy" />
+        {s.versions.map((v) => <img class="dither" data-pic={v.pic} src={v.src} width={s.width} height={s.height} alt="" loading="lazy" />)}
       </span>
     ))}
     <span class="hero-tag" data-hero-label>{SCENES[0].label}</span>
@@ -112,7 +111,7 @@ const SCENES = [
   const scenes = [...hero.querySelectorAll<HTMLElement>('.hero-scene')];
   const label = hero.querySelector('[data-hero-label]')!;
   const root = document.documentElement;
-  const src = (scene: HTMLElement) => scene.querySelector<HTMLImageElement>(root.dataset.ink === 'blue' ? '.ink-blue' : '.ink-bw')!;
+  const src = (scene: HTMLElement) => scene.querySelector<HTMLImageElement>(`[data-pic='${root.dataset.theme}-${root.dataset.ink ?? 'bw'}']`)!;
   hero.addEventListener('pointerenter', () => scenes.forEach((s) => (src(s).loading = 'eager')));
   hero.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;

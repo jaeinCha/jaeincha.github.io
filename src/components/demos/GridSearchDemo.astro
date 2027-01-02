@@ -78,16 +78,19 @@ const { algorithms, mud = false } = Astro.props;
       if (!size) return;
       const ctx = fitCanvas(canvas, size * cols, size * rows);
       const c = Object.fromEntries(['free', 'grid', 'wall', 'open', 'closed', 'path', 'marker', 'marker-text', 'mud'].map((k) => [k, color(`--lab-${k}`)]));
-      const open = dots(ctx, c.open, 'open');
-      const closed = dots(ctx, c.closed, 'closed');
+      const open = dots(ctx, c.open);
       ctx.fillStyle = c.grid;
       ctx.fillRect(0, 0, size * cols, size * rows);
       for (let i = 0; i < rows * cols; i++) {
         const x = (i % cols) * size;
         const y = Math.floor(i / cols) * size;
         const mud = grid.terrain[i] > 1;
-        ctx.fillStyle = grid.blocked[i] ? c.wall : state[i] === 2 ? closed : state[i] === 1 ? open : mud ? c.mud : c.free;
+        ctx.fillStyle = grid.blocked[i] ? c.wall : state[i] === 2 ? c.closed : mud ? c.mud : c.free;
         ctx.fillRect(x + 0.5, y + 0.5, size - 1, size - 1);
+        if (state[i] === 1 && !grid.blocked[i]) {
+          ctx.fillStyle = open;
+          ctx.fillRect(x + 0.5, y + 0.5, size - 1, size - 1);
+        }
         if (mud && state[i] && !grid.blocked[i]) {
           ctx.fillStyle = c.mud;
           ctx.fillRect(x + size * 0.3, y + size * 0.3, size * 0.4, size * 0.4);
@@ -97,7 +100,7 @@ const { algorithms, mud = false } = Astro.props;
         ctx.lineJoin = ctx.lineCap = 'round';
         ctx.beginPath();
         for (const i of result.path) ctx.lineTo((i % cols) * size + size / 2, Math.floor(i / cols) * size + size / 2);
-        // A black edge keeps the path clear of the dots.
+        // An edge in the page color keeps the path clear of the cells.
         ctx.strokeStyle = c.free;
         ctx.lineWidth = Math.max(3, size / 5) + 5;
         ctx.stroke();

@@ -13,11 +13,12 @@ const fragmentShader = /* glsl */ `
   uniform float ratio;   // device pixels per CSS pixel
   uniform float seed;
   uniform bool dither;
-  uniform bool blue;
+  uniform bool day;
 
   const vec3 LUMA = vec3(0.3, 0.59, 0.11);
   const vec3 WHITE = vec3(0.961, 0.961, 0.949);
   const vec3 BLUE = vec3(0.294, 0.42, 1.0);
+  const vec3 BLUE_INK = vec3(0.184, 0.31, 0.878);
 
   vec3 at(vec2 p) { return texture2D(view, p / size).rgb; }
   float hash(vec2 p) {
@@ -66,12 +67,15 @@ const fragmentShader = /* glsl */ `
     float l = dot(a, LUMA);
     float right = dot(at(m + vec2(cell, 0.0)), LUMA);
     float up = dot(at(m + vec2(0.0, cell)), LUMA);
-    bool on = pow(l, 0.85) * 0.86 > bayer(c) * 0.96 + 0.02;
-    if (max(abs(l - right), abs(l - up)) > 0.15) on = l < 0.42; // outlines
+    bool on = (day ? 0.22 + 0.84 * pow(l, 0.62) : pow(l, 0.85) * 0.86) > bayer(c) * 0.96 + 0.02;
+    float edge = max(abs(l - right), abs(l - up));
+    if (day && edge > 0.1) return vec3(0.0); // solid black outlines on paper
+    if (edge > 0.15) on = l < 0.42; // outlines
     float low = min(a.r, min(a.g, a.b));
     float high = max(a.r, max(a.g, a.b));
-    bool white = !blue || low > 0.74 || high - low > 0.5;
-    return on ? (white ? WHITE : BLUE) : vec3(0.0);
+    bool subject = low > 0.74 || high - low > 0.5;
+    if (day) return on ? WHITE : (subject ? vec3(0.0) : BLUE_INK); // ink on paper
+    return on ? (subject ? WHITE : BLUE) : vec3(0.0);
   }
 
   void main() { gl_FragColor = vec4(dither ? dots(gl_FragCoord.xy) : film(gl_FragCoord.xy), 1.0); }
@@ -88,7 +92,7 @@ export class LookPass {
       ratio: { value: 1 },
       seed: { value: 0 },
       dither: { value: false },
-      blue: { value: false },
+      day: { value: false },
     },
     vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
     fragmentShader,
@@ -104,7 +108,7 @@ export class LookPass {
   }
 
   /** Call right after drawing the scene to the canvas. */
-  render(renderer: THREE.WebGLRenderer, look: Look, blue: boolean) {
+  render(renderer: THREE.WebGLRenderer, look: Look, day: boolean) {
     const u = this.material.uniforms;
     const size = renderer.getDrawingBufferSize(new THREE.Vector2());
     if (!size.equals(u.size.value)) {
@@ -117,7 +121,7 @@ export class LookPass {
     u.ratio.value = renderer.getPixelRatio();
     u.seed.value = Math.floor(performance.now() / 80) % 500; // new grain 12 times a second
     u.dither.value = look === 'dither';
-    u.blue.value = blue;
+    u.day.value = day;
     renderer.render(this.scene, this.camera);
   }
 
